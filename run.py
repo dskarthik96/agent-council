@@ -16,7 +16,6 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
 
 BASE = Path(__file__).parent
 
@@ -24,6 +23,8 @@ BASE = Path(__file__).parent
 # ── bootstrap ────────────────────────────────────────────────────────────────
 
 def load_config() -> dict:
+    import yaml
+
     cfg_path = BASE / "config.yaml"
     if not cfg_path.exists():
         print("  No config.yaml found. Run: python setup.py")
@@ -125,6 +126,11 @@ def run_interactive(leader, store, shared) -> None:
 
 def main() -> None:
     args = sys.argv[1:]
+    if args == ["--demo"]:
+        from demo import main as demo_main
+
+        demo_main()
+        return
     cfg = load_config()
     leader, store, shared = build_leader(cfg)
 

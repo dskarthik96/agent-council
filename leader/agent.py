@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Callable
 
-import anthropic
 
 from skills.base import BaseSkill, SkillResponse
 from core.models import pick_model, TIERS
 
 if TYPE_CHECKING:
+    import anthropic
     from core.context import SharedContext
     from memory.session import SessionMemory
     from memory.store import MemoryStore
@@ -61,6 +61,8 @@ class LeaderAgent:
 
     @property
     def client(self) -> anthropic.Anthropic:
+        import anthropic
+
         if self._client is None:
             self._client = anthropic.Anthropic()
         return self._client
@@ -99,12 +101,19 @@ class LeaderAgent:
             except Exception:
                 return list(self.skills)[:2]
 
+        return self._parse_route(raw)
+
+    def _parse_route(self, raw: str) -> list[str]:
+        fallback = list(self.skills)[:2]
         try:
             data = json.loads(raw)
-            names = data.get("skills", [])
-            return [n for n in names if n in self.skills] or list(self.skills)[:2]
-        except (json.JSONDecodeError, AttributeError):
-            return list(self.skills)[:2]
+        except json.JSONDecodeError:
+            return fallback
+        names = data.get("skills") if isinstance(data, dict) else None
+        if not isinstance(names, list):
+            return fallback
+        valid = (name for name in names if isinstance(name, str) and name in self.skills)
+        return list(dict.fromkeys(valid))[:3] or fallback
 
     # ── judgment ──────────────────────────────────────────────────────────────
 
