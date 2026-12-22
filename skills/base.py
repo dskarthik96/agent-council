@@ -18,9 +18,11 @@ To create a custom skill:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
-import anthropic
+if TYPE_CHECKING:
+    import anthropic
+
 
 
 @dataclass
@@ -59,6 +61,8 @@ class BaseSkill:
 
     @property
     def client(self) -> anthropic.Anthropic:
+        import anthropic
+
         if self._client is None:
             self._client = anthropic.Anthropic()
         return self._client
