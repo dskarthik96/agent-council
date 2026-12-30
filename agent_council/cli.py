@@ -7,63 +7,8 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULT_CONFIG = Path(__file__).with_name("default-config.yaml")
-
-
-def load_config(path: Path) -> dict:
-    import yaml
-
-    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(cfg, dict):
-        raise ValueError("Config must contain a YAML mapping.")
-    return cfg
-
-
-def build_leader(cfg: dict, root: Path):
-    from agent_council.skills import REGISTRY
-    from agent_council.leader.agent import LeaderAgent
-    from agent_council.core.context import SharedContext
-    from agent_council.core.models import detect_ollama
-    from agent_council.memory.session import SessionMemory
-    from agent_council.memory.store import MemoryStore
-
-    # Detect local models at startup
-    local_cfg = cfg.get("local_models", {})
-    local_models: list[str] = []
-    if local_cfg.get("enabled"):
-        local_models = detect_ollama() or local_cfg.get("available", [])
-
-    # Build skills from config
-    skills = {}
-    for name, agent_cfg in cfg.get("agents", {}).items():
-        skill_key = agent_cfg.get("skill", name)
-        cls = REGISTRY.get(skill_key)
-        if cls is None:
-            raise ValueError(f"Unknown specialist skill: {skill_key}")
-        skills[name] = cls(
-            model=agent_cfg.get("model") or (
-                local_models[0]
-                if local_models and cls.default_model.startswith("claude-haiku")
-                else None
-            ),
-            extra_instructions=agent_cfg.get("extra_instructions", ""),
-        )
-
-    project_ctx = cfg.get("project", {}).get("context", "")
-    shared = SharedContext(root / cfg["knowledge"]["path"], project_context=project_ctx)
-    memory = SessionMemory(max_exchanges=cfg["memory"]["max_session_exchanges"])
-    if memory.max_exchanges < 1 or not skills:
-        raise ValueError("Enable at least one specialist and set a positive session limit.")
-    store = MemoryStore(root / cfg["memory"]["long_term_path"])
-
-    return LeaderAgent(
-        skills=skills,
-        shared_context=shared,
-        memory=memory,
-        store=store,
-        model=cfg.get("leader", {}).get("model", "claude-sonnet-4-6"),
-        local_models=local_models,
-    ), store, shared
+from agent_council import __version__
+from agent_council.runtime import build_leader, resolve_config
 
 
 # ── single question ──────────────────────────────────────────────────────────
@@ -125,7 +70,7 @@ def main(argv=None) -> int:
         args = ["run", " ".join(args)]
 
     parser = argparse.ArgumentParser(prog="agent-council")
-    parser.add_argument("--version", action="version", version="%(prog)s 2.0.0")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--config", type=Path)
     subs = parser.add_subparsers(dest="command")
     for command in ("run", "demo"):
@@ -152,22 +97,15 @@ def main(argv=None) -> int:
         demo_main(json_output=opts.json, mode=opts.mode)
         return 0
 
-    state = Path(os.environ.get("AGENT_COUNCIL_HOME", Path.home() / ".agent-council"))
-    config_path = opts.config or Path(os.environ.get("AGENT_COUNCIL_CONFIG", state / "config.yaml"))
-    use_defaults = not config_path.exists() and not (opts.config or os.getenv("AGENT_COUNCIL_CONFIG"))
-    root = state if use_defaults else config_path.resolve().parent
     try:
-        from dotenv import load_dotenv
-
-        load_dotenv(root / ".env")
-        cfg = load_config(DEFAULT_CONFIG if use_defaults else config_path)
+        cfg, root, config_path = resolve_config(opts.config)
         if opts.command == "doctor":
             from agent_council.skills import REGISTRY
 
             agents = cfg.get("agents", {})
             configured = bool(agents) and all(a.get("skill", n) in REGISTRY for n, a in agents.items())
             credentials = bool(os.getenv("ANTHROPIC_API_KEY"))
-            print(f"Config: {DEFAULT_CONFIG if use_defaults else config_path}")
+            print(f"Config: {config_path}")
             print(f"Specialists: {', '.join(agents) or 'none'}")
             leader_model = cfg.get("leader", {}).get("model", "claude-sonnet-4-6")
             valid_leader = leader_model.startswith("claude-")
