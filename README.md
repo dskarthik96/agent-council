@@ -24,7 +24,7 @@ The Council reply turns a general concern about portability into a test. These a
 With Python 3.10 or newer, clone this development branch and run the offline demo:
 
 ```sh
-git clone --branch feature/decision-briefs https://github.com/dskarthik96/agent-council.git
+git clone --branch feature/decision-workbench https://github.com/dskarthik96/agent-council.git
 cd agent-council
 python3 run.py demo --mode debate --markdown
 ```
@@ -62,6 +62,10 @@ agent-council brief examples/rollout-review.json --mode debate > decision.md
 Preview validates the input without calling a model. The last command uses live models and writes a Markdown record with the options, constraints, recommendation, and challenge if one ran. Use `--json` for automation or `agent-council run --markdown "Your decision"` for an unstructured question.
 
 See the [decision review plan](docs/decision-review-plan.md) for the pilot, evidence handling, and comparison with a single-model baseline.
+
+## Experimental Decision Workbench
+
+This branch adds `workbench frame`, `review`, `record`, and `revisit`. It also adds `compare` to run the same brief through one model, standard Council, and debate Council. Start with the [offline walkthrough](docs/workbench.md) to frame a decision, save your own choice, and preview what new evidence would go into a revisit.
 
 ## Choose how much scrutiny you need
 
@@ -134,6 +138,8 @@ See the [Codex MCP guide](https://developers.openai.com/codex/mcp) and [Claude C
 | Tool | Input | Behavior |
 | --- | --- | --- |
 | `council_demo` | Optional `mode` of `standard` or `debate` | Always available. Returns a fictional example without a model call. |
+| `council_frame` | Structured brief | Always available. Validates a brief and suggests a follow-up without calling a model. |
+| `council_brief_review` | Structured brief and optional `method` | With `--enable-live`, runs one Workbench review. |
 | `council_review` | `question` and optional `mode` | Available with `--enable-live`. Starts a fresh decision review using your local configuration and provider credentials. |
 
 Start by asking your client to call `council_demo` in debate mode and summarize the recommendation and objection. Responses use the same structured output as the CLI's JSON mode, including the decision, specialist perspectives, challenge, stage failures, and reported usage.

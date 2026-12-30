@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from agent_council import __version__
+from agent_council import __version__, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
 from agent_council.runtime import build_leader, resolve_config
 
@@ -64,7 +64,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"run", "demo", "brief", "doctor", "interactive", "memory", "kb"}
+    commands = {"run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -85,6 +85,7 @@ def main(argv=None) -> int:
         elif command == "brief":
             sub.add_argument("file", type=Path)
             sub.add_argument("--preview", action="store_true", help="Validate and show the brief without calling a model.")
+    workbench.register(subs.add_parser("workbench", help="Try the experimental decision lifecycle."))
     subs.add_parser("doctor")
     subs.add_parser("interactive")
     memory = subs.add_parser("memory").add_subparsers(dest="action", required=True)
@@ -104,6 +105,15 @@ def main(argv=None) -> int:
         return 0
 
     try:
+        if opts.command == "workbench":
+            result = workbench.execute(opts)
+            if isinstance(result, str):
+                print(result, end="")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            if opts.workbench_action == "compare" and all("error" in v for v in result["reviews"].values()):
+                return 1
+            return 0
         brief = load_brief(opts.file) if opts.command == "brief" else None
         if brief is not None and opts.preview:
             print(json.dumps(brief, ensure_ascii=False, indent=2))

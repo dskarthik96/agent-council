@@ -8,7 +8,10 @@ FIELDS = ("decision", "options", "constraints", "success_criteria")
 
 
 def load_brief(path: Path) -> dict:
-    brief = json.loads(path.read_text(encoding="utf-8"))
+    return normalize_brief(json.loads(path.read_text(encoding="utf-8")))
+
+
+def normalize_brief(brief: dict) -> dict:
     if not isinstance(brief, dict):
         raise ValueError("A decision brief must be a JSON object.")
     unknown = sorted(brief.keys() - set(FIELDS))
