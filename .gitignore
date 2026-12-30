@@ -14,3 +14,7 @@ dist/
 
 # Local configuration created by the setup wizard
 /config.yaml
+
+/decision.json
+/review.json
+/comparison.json

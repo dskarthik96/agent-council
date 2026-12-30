@@ -18,7 +18,9 @@ class MCPTransportTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = await session.list_tools()
-                self.assertEqual([tool.name for tool in tools.tools], ["council_demo"])
+                self.assertEqual({tool.name for tool in tools.tools}, {"council_demo", "council_frame"})
+                framed = await session.call_tool("council_frame", {"brief": {"decision": "Choose", "options": ["A", "B"]}})
+                self.assertIn("constraint", framed.structuredContent["follow_up"])
                 result = await session.call_tool("council_demo", {"mode": "debate"})
                 self.assertFalse(result.isError)
                 self.assertTrue(result.structuredContent["demo"])
@@ -31,7 +33,7 @@ class MCPTransportTests(unittest.IsolatedAsyncioTestCase):
                     await session.initialize()
                     tools = await session.list_tools()
                     self.assertEqual({tool.name for tool in tools.tools},
-                                     {"council_demo", "council_review"})
+                                     {"council_demo", "council_frame", "council_review", "council_brief_review"})
                     result = await session.call_tool("council_review", {"question": "What should we try?"})
                     self.assertTrue(result.isError)
                     self.assertIn("ANTHROPIC_API_KEY", result.content[0].text)

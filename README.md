@@ -19,21 +19,21 @@ Use Council for build-versus-buy decisions, rollout planning, and technical trad
 
 The Council reply turns a general concern about portability into a test. These are written examples, and comparative performance is still being evaluated. See the full replies and specialist perspectives for [build versus buy](examples/replies/build-or-buy.md) and [a GPU scheduling rollout](examples/replies/rollout-review.md).
 
-## Try it without an API key
+## Quick start
 
-With Python 3.10 or newer, clone this development branch and run the offline demo:
+With Python 3.10 or newer:
 
 ```sh
-git clone --branch feature/decision-briefs https://github.com/dskarthik96/agent-council.git
+git clone https://github.com/dskarthik96/agent-council.git
 cd agent-council
 python3 run.py demo --mode debate --markdown
 ```
 
-The demo uses fixed example responses and makes no network calls.
+The demo uses fixed example responses and makes no network calls. To work from your own fork, use GitHub’s **Fork** button and clone your fork’s URL.
 
-## Install and run a live review
+## Install
 
-From the checkout, create a virtual environment:
+From your checkout:
 
 ```sh
 python3 -m venv .venv
@@ -42,143 +42,43 @@ python -m pip install .
 agent-council --version
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Set `ANTHROPIC_API_KEY` in your environment, then run:
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. For MCP support, install with `python -m pip install '.[mcp]'`.
+
+Set `ANTHROPIC_API_KEY` in your environment for live reviews. Use `agent-council doctor` to check local setup. Then try:
 
 ```sh
-agent-council doctor
-agent-council run --mode debate "We have two engineers and four weeks. Should we build an internal evaluation tool or trial a hosted one? Portability matters more than customization."
+agent-council run --mode debate "Should we build an evaluation tool or pilot a hosted one? We have two engineers and four weeks, and the cases need to be portable."
 ```
 
-`doctor` checks local configuration and whether a key is set. A live run verifies provider access. If you want a follow-up to retain prior decisions, use `agent-council interactive`. Each `run` command starts a fresh session.
+Use standard mode for an initial review and debate mode for an additional challenge pass. The router selects up to three specialists and their reviews run independently in parallel. Debate adds one challenge call if at least two specialists respond. A one-shot review uses at most five model calls in standard mode and six in debate mode. Use `agent-council interactive` for follow-up questions that need prior session context.
 
-## Decision briefs and Markdown records
+## Work through a decision
 
 ```sh
-agent-council brief examples/build-or-buy.json --preview
-agent-council demo --mode debate --markdown
-agent-council brief examples/rollout-review.json --mode debate > decision.md
+agent-council workbench frame examples/build-or-buy.json
+agent-council workbench review examples/build-or-buy.json --method debate
 ```
 
-Preview validates the input without calling a model. The last command uses live models and writes a Markdown record with the options, constraints, recommendation, and challenge if one ran. Use `--json` for automation or `agent-council run --markdown "Your decision"` for an unstructured question.
+Frame validates a brief and asks one follow-up if an important field is empty. It runs offline. A live review can use a single-model baseline, standard Council, or debate. You can compare the three using the same brief, record the choice you actually made, and revisit it when evidence changes. See the [Workbench walkthrough](docs/workbench.md) for the offline record and revisit commands and the cost of a live comparison.
 
-See the [decision review plan](docs/decision-review-plan.md) for the pilot, evidence handling, and comparison with a single-model baseline.
+## Use Council in another tool
 
-## Choose how much scrutiny you need
-
-| Mode | When to use it | Maximum calls per one-shot run |
-| --- | --- | --- |
-| Standard | You want an initial recommendation and independent perspectives. | 5 |
-| Debate | The decision is hard to reverse, or you want the strongest objection and a way to test it. | 6 |
-
-The router picks up to three specialists. The strategist looks at longer-term trade-offs, the critic challenges assumptions, the researcher identifies gaps in the evidence, and the executor turns the decision into next steps. Debate mode adds one challenge pass if at least two specialists respond. If a specialist fails, the Council can continue with the responses it received and reports the failed stage. If no specialist responds or the final synthesis fails, the command exits with an error.
-
-## Use it from Claude Code or a script
-
-The repository includes a [Claude Code skill](.claude/skills/council/SKILL.md). With the CLI installed and this skill available in your Claude Code project, invoke `/council` and give it a decision to review.
-
-Integrations can start with the offline fixture:
-
-```sh
-agent-council demo --mode debate --json
-agent-council run --mode debate --json "Should we pilot the hosted tool with one team?"
-```
-
-JSON mode writes one object to stdout. Read `decision.text` for the recommendation, `perspectives` for the specialist responses, `challenge` for the optional review, and `failures` and `usage` for diagnostics. A `null` challenge means no challenge response was available. Use `schema_version` when integrating and check the exit code before parsing.
-
-## Connect an MCP client
-
-Agent Council v2.1 can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
-
-Install the optional MCP dependencies from the checkout:
-
-```sh
-python -m pip install '.[mcp]'
-agent-council-mcp --version
-```
-
-Use the absolute path to the installed `agent-council-mcp` executable in your client config. On macOS or Linux, use `command -v agent-council-mcp` with the virtual environment active. On Windows, use `(Get-Command agent-council-mcp).Source` in PowerShell.
-
-### Configure your client
-
-**Codex CLI**
-
-```sh
-codex mcp add agent-council -- /absolute/path/to/.venv/bin/agent-council-mcp
-codex mcp list
-```
-
-**Claude Code**
-
-```sh
-claude mcp add --transport stdio agent-council -- /absolute/path/to/.venv/bin/agent-council-mcp
-claude mcp list
-```
-
-For clients that accept an `mcpServers` JSON config, use this entry:
-
-```json
-{
-  "mcpServers": {
-    "agent-council": {
-      "command": "/absolute/path/to/.venv/bin/agent-council-mcp",
-      "args": []
-    }
-  }
-}
-```
-
-See the [Codex MCP guide](https://developers.openai.com/codex/mcp) and [Claude Code MCP guide](https://code.claude.com/docs/en/mcp) for client-specific configuration.
-
-### Try the tools
-
-| Tool | Input | Behavior |
-| --- | --- | --- |
-| `council_demo` | Optional `mode` of `standard` or `debate` | Always available. Returns a fictional example without a model call. |
-| `council_review` | `question` and optional `mode` | Available with `--enable-live`. Starts a fresh decision review using your local configuration and provider credentials. |
-
-Start by asking your client to call `council_demo` in debate mode and summarize the recommendation and objection. Responses use the same structured output as the CLI's JSON mode, including the decision, specialist perspectives, challenge, stage failures, and reported usage.
-
-To enable live reviews, append `--enable-live` to the stdio launch command **after** the executable, or put it in the JSON `args` array. Set `ANTHROPIC_API_KEY` in the client process environment or your local Council `.env`. You can also pass `--config /absolute/path/to/config.yaml` for a specific project. Live reviews may incur provider charges and send the question and configured context to the models used. The server accepts one live review at a time and defaults to standard mode.
-
-### Troubleshooting and support
-
-- **The client cannot start the server.** Verify the absolute executable path and run `agent-council-mcp --version` in that environment. If the MCP dependency is missing, reinstall using the `.[mcp]` extra. A server launched directly in a terminal waits for MCP messages on stdin.
-- **Only the demo appears.** Add `--enable-live` to the server arguments and reload the client.
-- **The demo works, but live reviews fail.** Run `agent-council doctor` with the same virtual environment and config. Then test one live CLI call to verify that the provider accepts the key and model. A GUI client may need its own environment configuration if it was launched separately from your shell.
-- **Something still fails.** [Open a GitHub issue](https://github.com/dskarthik96/agent-council/issues/new) with your Council version, client name and version, launch arguments, and a minimal example. Redact API keys and private project context.
-
-### Which integration should I use?
-
-| Workflow | Use |
+| Use case | Entry point |
 | --- | --- |
-| Ask a decision question directly or keep asking follow-ups | Terminal CLI or interactive mode |
-| Invoke Council on demand from a Claude Code project | The bundled `/council` skill |
-| Give an agent a discoverable Council tool | The local MCP server |
-| Consume the result in a script | CLI with `--json` |
-| Share a decision in a PR, document, or Slack thread | Markdown export from the development branch |
+| Call Council from a script | `agent-council run --json "Your question"`. The output contains the decision, perspectives, optional challenge, failures, and usage. |
+| Share a readable result | `agent-council run --markdown "Your question"`. Export a saved human decision with `workbench show decision.json --markdown`. |
+| Invoke Council in a Claude Code project | Install the CLI and make the bundled [Council skill](.claude/skills/council/SKILL.md) available to your project. Then use `/council`. |
+| Make Council discoverable to Codex, Claude Code, or another MCP client | Follow the [local MCP setup guide](docs/mcp.md). The server exposes an offline demo and framing tool, plus opt-in live reviews. |
 
-The researcher role identifies gaps from the question and configured knowledge snippets. MCP exposes the same Council review to a different client and uses the same local model configuration.
+Live synthesis uses Anthropic. With local models configured, Ollama can handle routing and eligible specialists. Your question and configured project context may be sent to the providers used. Live calls can incur charges. The MCP server starts with live tools disabled. Review the [configuration and privacy guide](docs/configuration.md) before enabling live calls with private context.
 
-## Configure roles and project knowledge
+## Repository map
 
-- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the bundled defaults](agent_council/default-config.yaml) to `config.yaml` to customize specialists, model choices, or knowledge and memory paths.
-- To use a project-specific config, place `--config path/to/config.yaml` before the subcommand. Relative knowledge and memory paths resolve against that config’s directory.
-- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses a local `config.yaml` when present, and `bash council.sh --setup` opens its configuration wizard.
-
-## Model access, cost, and data
-
-Live runs use Anthropic for synthesis. Ollama can handle routing and eligible specialist calls when configured. Live provider charges depend on model choice and usage. Reported token totals cover the decision stages where usage is available and exclude interactive history compression. With live cloud models, your question and relevant configured context can be sent to the provider. Use the offline demo if you only want to explore the workflow.
-
-## Repository layout
-
-| Folder | Contents |
+| Path | Contents |
 | --- | --- |
-| `agent_council/` | CLI, decision engine, specialist roles, and MCP server |
-| `examples/` | Runnable decision briefs and side-by-side replies |
-| `docs/` | Pilot and evaluation plan |
-| `tests/` | CLI, decision flow, and MCP tests |
-| `.claude/skills/council/` | Claude Code skill |
+| [agent_council/](agent_council/) | CLI, decision engine, Workbench, specialist roles, and MCP server |
+| [examples/](examples/) | Sample briefs, fictional evidence, and illustrative replies |
+| [docs/](docs/) | Setup, Workbench walkthrough, and pilot evaluation plan |
+| [tests/](tests/) | Decision flow, CLI, and MCP integration tests |
 
-## Develop
-
-Run `python3 -m unittest discover -s tests -v`. Pull requests run these tests and verify the packaged CLI from an installed wheel outside the checkout. Start with the [CLI](agent_council/cli.py), [decision flow](agent_council/leader/agent.py), or [specialist roles](agent_council/skills/). [MIT license](LICENSE).
+To contribute, fork the repo, install with `python -m pip install -e '.[mcp]'`, and run `python -m unittest discover -s tests -v`. GitHub Actions runs the tests and exercises the installed wheel. Report bugs in [GitHub Issues](https://github.com/dskarthik96/agent-council/issues), with a minimal example and credentials redacted. [MIT license](LICENSE).
