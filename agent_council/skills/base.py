@@ -5,7 +5,7 @@ A skill is a self-contained agent module: one role, one system prompt,
 one respond() method. Skills can be used standalone or wired into a Council.
 
 To create a custom skill:
-    from skills.base import BaseSkill, SkillResponse
+    from agent_council.skills.base import BaseSkill, SkillResponse
 
     class MySkill(BaseSkill):
         name = "my-skill"
@@ -64,7 +64,7 @@ class BaseSkill:
         import anthropic
 
         if self._client is None:
-            self._client = anthropic.Anthropic()
+            self._client = anthropic.Anthropic(timeout=45.0, max_retries=0)
         return self._client
 
     def _build_system(self, shared_context: str = "") -> list[dict]:
@@ -127,8 +127,8 @@ class BaseSkill:
             model=resp.model,
             input_tokens=u.input_tokens,
             output_tokens=u.output_tokens,
-            cache_read_tokens=getattr(u, "cache_read_input_tokens", 0),
-            cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0),
+            cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
+            cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
         )
 
     def _respond_local(
@@ -143,7 +143,7 @@ class BaseSkill:
         except ImportError:
             raise RuntimeError("pip install openai to use local Ollama models")
 
-        local = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+        local = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama", timeout=45.0, max_retries=0)
 
         system = self.system_prompt
         if shared_context:
@@ -155,7 +155,7 @@ class BaseSkill:
         messages += list(conversation or [])
         messages.append({"role": "user", "content": question})
 
-        resp = local.chat.completions.create(model=self.model, messages=messages)
+        resp = local.chat.completions.create(model=self.model, max_tokens=1024, messages=messages)
         text = resp.choices[0].message.content or ""
         usage = resp.usage
 

@@ -2,7 +2,7 @@
 Critic — finds flaws, challenges assumptions, surfaces risks.
 
 Standalone use:
-    from skills.critic import CriticSkill
+    from agent_council.skills.critic import CriticSkill
     skill = CriticSkill()
     result = skill.respond("We plan to rewrite the backend in Rust.")
     print(result.text)

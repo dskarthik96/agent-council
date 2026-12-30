@@ -3,7 +3,7 @@
 Council setup wizard.
 
 Run once to configure your council:
-    python setup.py
+    python configure.py
 
 Then use it:
     python run.py --interactive
@@ -63,14 +63,14 @@ def main() -> None:
     # ── local models ──────────────────────────────────────────────────────────
     print("\n  Checking for local Ollama models...", end="", flush=True)
     try:
-        from core.models import detect_ollama
+        from agent_council.core.models import detect_ollama
         local = detect_ollama()
     except Exception:
         local = []
 
     if local:
         print(f" found: {', '.join(local)}")
-        use_local = ask("  Use local models for routing/compression (saves cost)", "y")
+        use_local = ask("  Use local models for routing and eligible specialist tasks (saves cost)", "y")
         local_enabled = use_local.lower() != "n"
     else:
         print(" none found")

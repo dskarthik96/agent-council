@@ -2,7 +2,7 @@
 Strategist — long-term thinking, second-order effects, strategic alignment.
 
 Standalone use:
-    from skills.strategist import StrategistSkill
+    from agent_council.skills.strategist import StrategistSkill
     skill = StrategistSkill()
     result = skill.respond("Should we enter the European market next year?")
     print(result.text)

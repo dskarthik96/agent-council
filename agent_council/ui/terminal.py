@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 if TYPE_CHECKING:
-    from skills.base import SkillResponse
+    from agent_council.skills.base import SkillResponse
 
 _STATUS_ICON = {
     "waiting":  ("○", "dim"),
@@ -21,6 +21,8 @@ _STATUS_ICON = {
     "thinking": ("● thinking...", "yellow"),
     "judging":  ("⚖ judging...", "cyan"),
     "done":     ("✓", "green"),
+    "failed": ("×", "red"),
+    "challenging": ("● challenge", "cyan"),
     "skipped":  ("–", "dim"),
 }
 
@@ -105,6 +107,11 @@ class CouncilUI:
         for name, resp in result.perspectives.items():
             self.console.rule(f"[bold]{name.title()}[/bold]", style="dim")
             self.console.print(resp.text.strip())
+        if result.challenge:
+            self.console.rule("Challenge")
+            self.console.print(result.challenge.text.strip(), markup=False)
+        if result.failures:
+            self.console.print("Unavailable stages: " + ", ".join(result.failures), markup=False)
         self.console.rule("[bold cyan]Leader — Final Decision[/bold cyan]")
         self.console.print(result.decision.text.strip())
         self.console.print()

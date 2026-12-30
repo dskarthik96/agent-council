@@ -6,3 +6,8 @@ __pycache__/
 memory/long_term/*.json
 knowledge/*.md
 !knowledge/.gitkeep
+
+.venv/
+build/
+dist/
+*.egg-info/
