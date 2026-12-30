@@ -8,27 +8,28 @@ Council gives me a repeatable way to get those perspectives. Specialists first f
 
 Use Council for build-versus-buy decisions, rollout planning, and technical trade-offs where you can name the options, constraints, and what success looks like.
 
-[View the v2.1.0 release](https://github.com/dskarthik96/agent-council/releases/tag/v2.1.0)
+## What changes when you use Council?
+
+**Prompt:** Should two engineers with four weeks build an LLM evaluation tool or trial a hosted one? They need to export ten evaluation cases and reproduce their scores.
+
+| Approach | Illustrative reply |
+| --- | --- |
+| One model | Trial a hosted tool first. Compare vendors on setup time and export support. |
+| Agent Council | Trial one hosted tool for a week. Continue only if a second engineer can reproduce all ten scores from the export. If the cases export but their graders do not, build the smallest internal scoring layer needed. |
+
+The Council reply turns a general concern about portability into a test. These are written examples, and comparative performance is still being evaluated. See the full replies and specialist perspectives for [build versus buy](examples/replies/build-or-buy.md) and [a GPU scheduling rollout](examples/replies/rollout-review.md).
 
 ## Try it without an API key
 
-With Python 3.10 or newer:
+With Python 3.10 or newer, clone this development branch and run the offline demo:
 
 ```sh
-git clone --branch v2.1.0 https://github.com/dskarthik96/agent-council.git
+git clone --branch feature/decision-briefs https://github.com/dskarthik96/agent-council.git
 cd agent-council
-python3 run.py demo --mode debate
+python3 run.py demo --mode debate --markdown
 ```
 
-The demo uses fixed responses and makes no network calls. It walks through whether a small team should build or buy an evaluation tool. The strategist suggests starting with a hosted trial, the critic raises portability, and the challenge asks whether the test cases can be exported intact.
-
-To install the tagged release into an active Python virtual environment without cloning first, run:
-
-```sh
-python -m pip install 'agent-council @ git+https://github.com/dskarthik96/agent-council.git@v2.1.0'
-```
-
-Use `agent-council[mcp]` in place of `agent-council` in that install command to include MCP support.
+The demo uses fixed example responses and makes no network calls.
 
 ## Install and run a live review
 
@@ -51,8 +52,6 @@ agent-council run --mode debate "We have two engineers and four weeks. Should we
 `doctor` checks local configuration and whether a key is set. A live run verifies provider access. If you want a follow-up to retain prior decisions, use `agent-council interactive`. Each `run` command starts a fresh session.
 
 ## Decision briefs and Markdown records
-
-To try these commands, install from the development checkout containing this guide. The tagged v2.1.0 release provides the CLI and MCP tools described above.
 
 ```sh
 agent-council brief examples/build-or-buy.json --preview
@@ -162,13 +161,23 @@ The researcher role identifies gaps from the question and configured knowledge s
 
 ## Configure roles and project knowledge
 
-- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the sample config](config.yaml) to customize specialists, model choices, or knowledge and memory paths.
+- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the bundled defaults](agent_council/default-config.yaml) to `config.yaml` to customize specialists, model choices, or knowledge and memory paths.
 - To use a project-specific config, place `--config path/to/config.yaml` before the subcommand. Relative knowledge and memory paths resolve against that config’s directory.
-- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses the repository configuration, and `bash council.sh --setup` opens its configuration wizard.
+- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses a local `config.yaml` when present, and `bash council.sh --setup` opens its configuration wizard.
 
 ## Model access, cost, and data
 
 Live runs use Anthropic for synthesis. Ollama can handle routing and eligible specialist calls when configured. Live provider charges depend on model choice and usage. Reported token totals cover the decision stages where usage is available and exclude interactive history compression. With live cloud models, your question and relevant configured context can be sent to the provider. Use the offline demo if you only want to explore the workflow.
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| `agent_council/` | CLI, decision engine, specialist roles, and MCP server |
+| `examples/` | Runnable decision briefs and side-by-side replies |
+| `docs/` | Pilot and evaluation plan |
+| `tests/` | CLI, decision flow, and MCP tests |
+| `.claude/skills/council/` | Claude Code skill |
 
 ## Develop
 

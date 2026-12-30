@@ -6,5 +6,5 @@ from pathlib import Path
 from agent_council.cli import main
 
 if __name__ == "__main__":
-    os.environ.setdefault("AGENT_COUNCIL_CONFIG", str(Path(__file__).with_name("config.yaml")))
+    os.environ.setdefault("AGENT_COUNCIL_HOME", str(Path(__file__).resolve().parent))
     raise SystemExit(main())
