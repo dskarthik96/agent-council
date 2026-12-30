@@ -1,6 +1,6 @@
-# Decision Workbench experiment
+# Decision Workbench
 
-The Workbench extends the decision brief into a record you can revisit. Try the offline steps first from this branch, using the installed CLI or substituting `python run.py` for `agent-council`.
+The Workbench extends the decision brief into a record you can revisit. Try the offline steps first from the repository root, using the installed CLI or substituting `python run.py` for `agent-council`.
 
 ```sh
 agent-council workbench frame examples/build-or-buy.json
