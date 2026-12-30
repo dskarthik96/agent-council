@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Agent Council — config.yaml
-# Edit this file to customise your council, or run: python configure.py
+# Bundled Agent Council defaults.
+# Copy to a local config.yaml before customizing.
 # ─────────────────────────────────────────────────────────────────────────────
 
 project:

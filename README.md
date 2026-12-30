@@ -1,22 +1,35 @@
 # Agent Council
 
-Agent Council helps you stress-test a decision. It sends your question to relevant specialists in parallel, then produces one recommendation with the strongest objection, the assumptions that matter, and a next step.
+## Why I built Agent Council
 
-Use it when you have a real trade-off: build or buy a tool, ship a feature now or run a pilot, or choose between two technical designs. Include the options, constraints, and what success looks like. The Council works from the information you provide and any knowledge files you configure.
+I built Council because the first plausible answer to a hard decision often leaves me with the same question: what am I missing? On an AI platform project, I might be deciding whether to pilot shared GPU scheduling with one team or three. I want someone to ask whether onboarding problems will muddy the results and what we could measure before expanding.
 
-[View the v2.1.0 release](https://github.com/dskarthik96/agent-council/releases/tag/v2.1.0)
+Council gives me a repeatable way to get those perspectives. Specialists first form independent opinions, an optional challenge tests a weak assumption, and the Council turns those inputs into a recommendation I can question. I want to leave a review knowing what I would try next and what evidence would change my mind. I’m testing where this helps more than a single well-prompted model.
+
+Use Council for build-versus-buy decisions, rollout planning, and technical trade-offs where you can name the options, constraints, and what success looks like.
+
+## What changes when you use Council?
+
+**Prompt:** Should two engineers with four weeks build an LLM evaluation tool or trial a hosted one? They need to export ten evaluation cases and reproduce their scores.
+
+| Approach | Illustrative reply |
+| --- | --- |
+| One model | Trial a hosted tool first. Compare vendors on setup time and export support. |
+| Agent Council | Trial one hosted tool for a week. Continue only if a second engineer can reproduce all ten scores from the export. If the cases export but their graders do not, build the smallest internal scoring layer needed. |
+
+The Council reply turns a general concern about portability into a test. These are written examples, and comparative performance is still being evaluated. See the full replies and specialist perspectives for [build versus buy](examples/replies/build-or-buy.md) and [a GPU scheduling rollout](examples/replies/rollout-review.md).
 
 ## Try it without an API key
 
-With Python 3.10 or newer:
+With Python 3.10 or newer, clone this development branch and run the offline demo:
 
 ```sh
-git clone --branch v2.1.0 https://github.com/dskarthik96/agent-council.git
+git clone --branch feature/decision-briefs https://github.com/dskarthik96/agent-council.git
 cd agent-council
-python3 run.py demo --mode debate
+python3 run.py demo --mode debate --markdown
 ```
 
-The demo uses fixed responses and makes no network calls. It walks through whether a small team should build or buy an evaluation tool. The strategist suggests starting with a hosted trial, the critic raises portability, and the challenge asks whether the test cases can be exported intact.
+The demo uses fixed example responses and makes no network calls.
 
 ## Install and run a live review
 
@@ -37,6 +50,18 @@ agent-council run --mode debate "We have two engineers and four weeks. Should we
 ```
 
 `doctor` checks local configuration and whether a key is set. A live run verifies provider access. If you want a follow-up to retain prior decisions, use `agent-council interactive`. Each `run` command starts a fresh session.
+
+## Decision briefs and Markdown records
+
+```sh
+agent-council brief examples/build-or-buy.json --preview
+agent-council demo --mode debate --markdown
+agent-council brief examples/rollout-review.json --mode debate > decision.md
+```
+
+Preview validates the input without calling a model. The last command uses live models and writes a Markdown record with the options, constraints, recommendation, and challenge if one ran. Use `--json` for automation or `agent-council run --markdown "Your decision"` for an unstructured question.
+
+See the [decision review plan](docs/decision-review-plan.md) for the pilot, evidence handling, and comparison with a single-model baseline.
 
 ## Choose how much scrutiny you need
 
@@ -122,15 +147,37 @@ To enable live reviews, append `--enable-live` to the stdio launch command **aft
 - **The demo works, but live reviews fail.** Run `agent-council doctor` with the same virtual environment and config. Then test one live CLI call to verify that the provider accepts the key and model. A GUI client may need its own environment configuration if it was launched separately from your shell.
 - **Something still fails.** [Open a GitHub issue](https://github.com/dskarthik96/agent-council/issues/new) with your Council version, client name and version, launch arguments, and a minimal example. Redact API keys and private project context.
 
+### Which integration should I use?
+
+| Workflow | Use |
+| --- | --- |
+| Ask a decision question directly or keep asking follow-ups | Terminal CLI or interactive mode |
+| Invoke Council on demand from a Claude Code project | The bundled `/council` skill |
+| Give an agent a discoverable Council tool | The local MCP server |
+| Consume the result in a script | CLI with `--json` |
+| Share a decision in a PR, document, or Slack thread | Markdown export from the development branch |
+
+The researcher role identifies gaps from the question and configured knowledge snippets. MCP exposes the same Council review to a different client and uses the same local model configuration.
+
 ## Configure roles and project knowledge
 
-- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the sample config](config.yaml) to customize specialists, model choices, or knowledge and memory paths.
+- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the bundled defaults](agent_council/default-config.yaml) to `config.yaml` to customize specialists, model choices, or knowledge and memory paths.
 - To use a project-specific config, place `--config path/to/config.yaml` before the subcommand. Relative knowledge and memory paths resolve against that config’s directory.
-- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses the repository configuration, and `bash council.sh --setup` opens its configuration wizard.
+- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses a local `config.yaml` when present, and `bash council.sh --setup` opens its configuration wizard.
 
 ## Model access, cost, and data
 
 Live runs use Anthropic for synthesis. Ollama can handle routing and eligible specialist calls when configured. Live provider charges depend on model choice and usage. Reported token totals cover the decision stages where usage is available and exclude interactive history compression. With live cloud models, your question and relevant configured context can be sent to the provider. Use the offline demo if you only want to explore the workflow.
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| `agent_council/` | CLI, decision engine, specialist roles, and MCP server |
+| `examples/` | Runnable decision briefs and side-by-side replies |
+| `docs/` | Pilot and evaluation plan |
+| `tests/` | CLI, decision flow, and MCP tests |
+| `.claude/skills/council/` | Claude Code skill |
 
 ## Develop
 

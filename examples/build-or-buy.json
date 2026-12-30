@@ -1,0 +1,6 @@
+{
+  "decision": "Should our team build an LLM evaluation tool or trial a hosted one?",
+  "options": ["Build a minimal internal tool", "Trial a hosted tool with one team"],
+  "constraints": ["Two engineers are available for four weeks", "Evaluation cases must be exportable"],
+  "success_criteria": ["Run ten representative cases", "Export the cases and reproduce the scores"]
+}

@@ -11,3 +11,6 @@ knowledge/*.md
 build/
 dist/
 *.egg-info/
+
+# Local configuration created by the setup wizard
+/config.yaml
