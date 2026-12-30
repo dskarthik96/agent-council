@@ -2,7 +2,7 @@
 Executor — concrete next steps, dependencies, fastest credible path.
 
 Standalone use:
-    from skills.executor import ExecutorSkill
+    from agent_council.skills.executor import ExecutorSkill
     skill = ExecutorSkill()
     result = skill.respond("We've decided to migrate our database to Postgres.")
     print(result.text)

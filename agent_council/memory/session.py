@@ -13,7 +13,7 @@ class SessionMemory:
     @property
     def client(self) -> anthropic.Anthropic:
         if self._client is None:
-            self._client = anthropic.Anthropic()
+            self._client = anthropic.Anthropic(timeout=45.0, max_retries=0)
         return self._client
 
     def add(self, question: str, perspectives: dict, decision: str) -> None:
@@ -23,7 +23,10 @@ class SessionMemory:
             "decision": decision,
         })
         if len(self.exchanges) > self.max_exchanges:
-            self._compress()
+            try:
+                self._compress()
+            finally:
+                self.exchanges = self.exchanges[-min(3, self.max_exchanges):]
 
     def _compress(self) -> None:
         history = "\n".join(
@@ -38,7 +41,6 @@ class SessionMemory:
             }],
         )
         self.summary = resp.content[0].text
-        self.exchanges = self.exchanges[-3:]  # keep last 3 verbatim
 
     def get_context(self) -> str:
         parts: list[str] = []

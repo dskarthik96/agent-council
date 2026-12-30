@@ -1,6 +1,6 @@
 import unittest
 
-from demo import QUESTION, build_demo
+from agent_council.demo import QUESTION, build_demo
 
 
 class CouncilTest(unittest.TestCase):

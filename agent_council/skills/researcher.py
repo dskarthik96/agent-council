@@ -2,7 +2,7 @@
 Researcher — synthesises what is known, surfaces information gaps.
 
 Standalone use:
-    from skills.researcher import ResearcherSkill
+    from agent_council.skills.researcher import ResearcherSkill
     skill = ResearcherSkill()
     result = skill.respond("What should I know about LLM evaluation frameworks?")
     print(result.text)
