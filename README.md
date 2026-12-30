@@ -4,14 +4,14 @@ Agent Council helps you stress-test a decision. It sends your question to releva
 
 Use it when you have a real trade-off: build or buy a tool, ship a feature now or run a pilot, or choose between two technical designs. Include the options, constraints, and what success looks like. The Council works from the information you provide and any knowledge files you configure.
 
-[View the v2.0.0 release](https://github.com/dskarthik96/agent-council/releases/tag/v2.0.0)
+[View the v2.1.0 release](https://github.com/dskarthik96/agent-council/releases/tag/v2.1.0)
 
 ## Try it without an API key
 
 With Python 3.10 or newer:
 
 ```sh
-git clone --branch v2.0.0 https://github.com/dskarthik96/agent-council.git
+git clone --branch v2.1.0 https://github.com/dskarthik96/agent-council.git
 cd agent-council
 python3 run.py demo --mode debate
 ```
@@ -59,6 +59,68 @@ agent-council run --mode debate --json "Should we pilot the hosted tool with one
 ```
 
 JSON mode writes one object to stdout. Read `decision.text` for the recommendation, `perspectives` for the specialist responses, `challenge` for the optional review, and `failures` and `usage` for diagnostics. A `null` challenge means no challenge response was available. Use `schema_version` when integrating and check the exit code before parsing.
+
+## Connect an MCP client
+
+Agent Council v2.1 can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
+
+Install the optional MCP dependencies from the checkout:
+
+```sh
+python -m pip install '.[mcp]'
+agent-council-mcp --version
+```
+
+Use the absolute path to the installed `agent-council-mcp` executable in your client config. On macOS or Linux, use `command -v agent-council-mcp` with the virtual environment active. On Windows, use `(Get-Command agent-council-mcp).Source` in PowerShell.
+
+### Configure your client
+
+**Codex CLI**
+
+```sh
+codex mcp add agent-council -- /absolute/path/to/.venv/bin/agent-council-mcp
+codex mcp list
+```
+
+**Claude Code**
+
+```sh
+claude mcp add --transport stdio agent-council -- /absolute/path/to/.venv/bin/agent-council-mcp
+claude mcp list
+```
+
+For clients that accept an `mcpServers` JSON config, use this entry:
+
+```json
+{
+  "mcpServers": {
+    "agent-council": {
+      "command": "/absolute/path/to/.venv/bin/agent-council-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+See the [Codex MCP guide](https://developers.openai.com/codex/mcp) and [Claude Code MCP guide](https://code.claude.com/docs/en/mcp) for client-specific configuration.
+
+### Try the tools
+
+| Tool | Input | Behavior |
+| --- | --- | --- |
+| `council_demo` | Optional `mode` of `standard` or `debate` | Always available. Returns a fictional example without a model call. |
+| `council_review` | `question` and optional `mode` | Available with `--enable-live`. Starts a fresh decision review using your local configuration and provider credentials. |
+
+Start by asking your client to call `council_demo` in debate mode and summarize the recommendation and objection. Responses use the same structured output as the CLI's JSON mode, including the decision, specialist perspectives, challenge, stage failures, and reported usage.
+
+To enable live reviews, append `--enable-live` to the stdio launch command **after** the executable, or put it in the JSON `args` array. Set `ANTHROPIC_API_KEY` in the client process environment or your local Council `.env`. You can also pass `--config /absolute/path/to/config.yaml` for a specific project. Live reviews may incur provider charges and send the question and configured context to the models used. The server accepts one live review at a time and defaults to standard mode.
+
+### Troubleshooting and support
+
+- **The client cannot start the server.** Verify the absolute executable path and run `agent-council-mcp --version` in that environment. If the MCP dependency is missing, reinstall using the `.[mcp]` extra. A server launched directly in a terminal waits for MCP messages on stdin.
+- **Only the demo appears.** Add `--enable-live` to the server arguments and reload the client.
+- **The demo works, but live reviews fail.** Run `agent-council doctor` with the same virtual environment and config. Then test one live CLI call to verify that the provider accepts the key and model. A GUI client may need its own environment configuration if it was launched separately from your shell.
+- **Something still fails.** [Open a GitHub issue](https://github.com/dskarthik96/agent-council/issues/new) with your Council version, client name and version, launch arguments, and a minimal example. Redact API keys and private project context.
 
 ## Configure roles and project knowledge
 
