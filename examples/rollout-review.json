@@ -1,0 +1,6 @@
+{
+  "decision": "Should we start a shared GPU scheduling pilot with one team or three?",
+  "options": ["Start with one team and expand", "Start with three teams to observe contention"],
+  "constraints": ["The pilot has limited onboarding support", "Track onboarding errors separately from scheduler errors"],
+  "success_criteria": ["Measure queue wait, admission failures, and support effort", "Observe real quota contention before expanding"]
+}

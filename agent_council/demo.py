@@ -2,6 +2,7 @@
 import json
 from types import SimpleNamespace
 
+from agent_council.brief import render_markdown
 from agent_council.leader.agent import LeaderAgent
 from agent_council.skills.base import BaseSkill, SkillResponse
 
@@ -45,10 +46,11 @@ def build_demo():
     )
 
 
-def main(*, json_output=False, mode="standard"):
+def main(*, json_output=False, markdown=False, mode="standard"):
     result = build_demo().decide(QUESTION, mode=mode)
-    if json_output:
-        print(json.dumps({"demo": True, **result.to_dict()}, ensure_ascii=False))
+    if json_output or markdown:
+        data = {"demo": True, **result.to_dict()}
+        print(json.dumps(data, ensure_ascii=False) if json_output else render_markdown(data))
         return
     print("Offline demo (fixture responses)")
     print(result.question)
