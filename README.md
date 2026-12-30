@@ -1,57 +1,75 @@
-# Agent Council 2.0
+# Agent Council
 
-A Python CLI for decisions worth a second opinion. A router selects specialist agents, the specialists answer independently in parallel, and a leader synthesizes a recommendation.
+Agent Council helps you stress-test a decision. It sends your question to relevant specialists in parallel, then produces one recommendation with the strongest objection, the assumptions that matter, and a next step.
 
-## Install and try
+Use it when you have a real trade-off: build or buy a tool, ship a feature now or run a pilot, or choose between two technical designs. Include the options, constraints, and what success looks like. The Council works from the information you provide and any knowledge files you configure.
 
-Python 3.10 or newer. Install into a virtual environment:
+[View the v2.0.0 release](https://github.com/dskarthik96/agent-council/releases/tag/v2.0.0)
+
+## Try it without an API key
+
+With Python 3.10 or newer:
 
 ```sh
-git clone https://github.com/dskarthik96/agent-council.git
+git clone --branch v2.0.0 https://github.com/dskarthik96/agent-council.git
 cd agent-council
+python3 run.py demo --mode debate
+```
+
+The demo uses fixed responses and makes no network calls. It walks through whether a small team should build or buy an evaluation tool. The strategist suggests starting with a hosted trial, the critic raises portability, and the challenge asks whether the test cases can be exported intact.
+
+## Install and run a live review
+
+From the checkout, create a virtual environment:
+
+```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-agent-council demo --mode debate
+agent-council --version
 ```
 
-The demo uses fictional responses and makes no network calls. To try it directly from a checkout without installing dependencies, run `python3 run.py --demo`.
-
-## Make a real decision
-
-Set `ANTHROPIC_API_KEY` in your environment, then run:
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Set `ANTHROPIC_API_KEY` in your environment, then run:
 
 ```sh
 agent-council doctor
-agent-council run "Should our team build or buy its first evaluation tool?"
-agent-council run --mode debate --json "What would change that recommendation?"
-agent-council interactive
+agent-council run --mode debate "We have two engineers and four weeks. Should we build an internal evaluation tool or trial a hosted one? Portability matters more than customization."
 ```
 
-Each one-shot run starts a new session. Use interactive mode for follow-up questions that need prior context. The installed command reads `~/.agent-council/config.yaml` if present and otherwise uses the bundled defaults. For custom roles, copy the sample `config.yaml` and pass `--config path/to/config.yaml` before the subcommand. Relative knowledge and memory paths resolve against that config's directory. The checkout command `python run.py` uses the repository configuration, and `bash council.sh --setup` opens the checkout's configuration wizard.
+`doctor` checks local configuration and whether a key is set. A live run verifies provider access. If you want a follow-up to retain prior decisions, use `agent-council interactive`. Each `run` command starts a fresh session.
 
-## Standard and debate modes
+## Choose how much scrutiny you need
 
-| Mode | Decision process | Maximum model calls per one-shot run |
+| Mode | When to use it | Maximum calls per one-shot run |
 | --- | --- | --- |
-| Standard | Route → up to three independent opinions → decision | 5 |
-| Debate | Route → up to three independent opinions → one challenge → decision | 6 |
+| Standard | You want an initial recommendation and independent perspectives. | 5 |
+| Debate | The decision is hard to reverse, or you want the strongest objection and a way to test it. | 6 |
 
-Debate looks for the strongest disagreement or shared weak assumption, then asks what evidence could settle it. It adds only one challenge call, and only when at least two specialists respond. The final answer gives a recommendation, the strongest objection, assumptions, and a next step. If some stages fail, the result records failures and uses the opinions that arrived. If all specialists fail or synthesis fails, the CLI exits with an error.
+The router picks up to three specialists. The strategist looks at longer-term trade-offs, the critic challenges assumptions, the researcher identifies gaps in the evidence, and the executor turns the decision into next steps. Debate mode adds one challenge pass if at least two specialists respond. If a specialist fails, the Council can continue with the responses it received and reports the failed stage. If no specialist responds or the final synthesis fails, the command exits with an error.
 
-Live calls use Anthropic by default. Configured Ollama models can handle routing and selected specialist calls. Final synthesis and interactive history compression use Anthropic. Usage reports sum tokens returned by the decision stages and exclude interactive memory compression and failed calls with unavailable usage.
+## Use it from Claude Code or a script
 
-## Use from an agent
+The repository includes a [Claude Code skill](.claude/skills/council/SKILL.md). With the CLI installed and this skill available in your Claude Code project, invoke `/council` and give it a decision to review.
 
-The bundled [Claude Code skill](.claude/skills/council/SKILL.md) invokes the same installed CLI. With the skill visible in your Claude Code project, use `/council` and give it a decision to review.
+Integrations can start with the offline fixture:
 
-For other integrations, `run --json` emits a single versioned JSON object on stdout. It includes the selected and successful specialists, their opinions, the challenge if available, the final decision, stage failures, and reported usage. `demo --json` returns the same shape with a demo marker. Integrations can test against the offline fixture before making live calls.
+```sh
+agent-council demo --mode debate --json
+agent-council run --mode debate --json "Should we pilot the hosted tool with one team?"
+```
+
+JSON mode writes one object to stdout. Read `decision.text` for the recommendation, `perspectives` for the specialist responses, `challenge` for the optional review, and `failures` and `usage` for diagnostics. A `null` challenge means no challenge response was available. Use `schema_version` when integrating and check the exit code before parsing.
+
+## Configure roles and project knowledge
+
+- The installed CLI uses `~/.agent-council/config.yaml` if it exists, or bundled defaults otherwise. Copy [the sample config](config.yaml) to customize specialists, model choices, or knowledge and memory paths.
+- To use a project-specific config, place `--config path/to/config.yaml` before the subcommand. Relative knowledge and memory paths resolve against that config’s directory.
+- Add Markdown notes to the configured knowledge folder to make relevant snippets available to specialists. The source-checkout launcher uses the repository configuration, and `bash council.sh --setup` opens its configuration wizard.
+
+## Model access, cost, and data
+
+Live runs use Anthropic for synthesis. Ollama can handle routing and eligible specialist calls when configured. Live provider charges depend on model choice and usage. Reported token totals cover the decision stages where usage is available and exclude interactive history compression. With live cloud models, your question and relevant configured context can be sent to the provider. Use the offline demo if you only want to explore the workflow.
 
 ## Develop
 
-- [CLI and setup](agent_council/cli.py)
-- [Routing, challenge, and synthesis](agent_council/leader/agent.py)
-- [Specialist roles](agent_council/skills/)
-- [Tests](tests/)
-
-Run `python3 -m unittest discover -s tests -v`. Pull requests run those tests and exercise an installed wheel. MIT licensed.
+Run `python3 -m unittest discover -s tests -v`. Pull requests run these tests and verify the packaged CLI from an installed wheel outside the checkout. Start with the [CLI](agent_council/cli.py), [decision flow](agent_council/leader/agent.py), or [specialist roles](agent_council/skills/). [MIT license](LICENSE).
