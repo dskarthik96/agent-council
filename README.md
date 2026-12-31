@@ -1,5 +1,9 @@
 # Agent Council
 
+Agent Council is a Python command-line tool for comparing advice from multiple AI agents. See where they disagree, challenge a recommendation and record what would change your mind.
+
+[Run the offline demo](#quick-start) · [Install](#install) · [Connect an MCP client](#use-council-in-another-tool)
+
 ## Why I built Agent Council
 
 I built Council because the first plausible answer to a hard decision often leaves me with the same question: what am I missing? On an AI platform project, I might be deciding whether to pilot shared GPU scheduling with one team or three. I want someone to ask whether onboarding problems will muddy the results and what we could measure before expanding.
