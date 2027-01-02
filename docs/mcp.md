@@ -1,6 +1,6 @@
 # Connect Agent Council to an MCP client
 
-The [CLI token profiles](profiles.md) apply to `agent-council run` only. MCP reviews keep the default routing and limits.
+The [CLI token profiles](profiles.md) apply to `run`, `review` and `plan`. MCP reviews keep the default routing and limits.
 
 Agent Council can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
 
@@ -55,7 +55,7 @@ See the [Codex MCP guide](https://developers.openai.com/codex/mcp) and [Claude C
 
 Start by asking your client to call `council_demo` in debate mode and summarize the recommendation and objection. Responses use the same structured output as the CLI's JSON mode, including the decision, specialist perspectives, challenge, stage failures, and reported usage.
 
-To enable live reviews, append `--enable-live` to the stdio launch command **after** the executable, or put it in the JSON `args` array. Set `ANTHROPIC_API_KEY` in the client process environment or your local Council `.env`. You can also pass `--config /absolute/path/to/config.yaml` for a specific project. Live reviews may incur provider charges and send the question and configured context to the models used. The server accepts one live review at a time and defaults to standard mode.
+To enable live reviews, append `--enable-live` to the stdio launch command **after** the executable, or put it in the JSON `args` array. Set the [configured provider credentials](configuration.md) in the client process environment or your local Council `.env`. You can also pass `--config /absolute/path/to/config.yaml` for a specific project. Live reviews may incur provider charges and send the question and configured context to the models used. The server accepts one live review at a time and defaults to standard mode.
 
 ### Troubleshooting and support
 
