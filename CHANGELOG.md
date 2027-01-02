@@ -1,5 +1,11 @@
 # Agent Council releases
 
+## 2.2.2
+
+- Align the GitHub repository, package links and trusted publisher with `agent-council-cli`. Existing CLI commands and configuration paths are unchanged.
+- Add a PyPI version badge and installation instructions for the CLI and MCP server.
+- Move CI and publishing actions to Node.js 24.
+
 ## 2.2.1
 
 - Rename the Python distribution to `agent-council-cli` for PyPI. Keep the `agent-council` and `agent-council-mcp` commands and the `agent_council` import.
@@ -13,12 +19,12 @@
 
 Existing configurations and scripts keep balanced defaults. Profile flags apply only to `run`. Output limits do not cap input tokens or charges.
 
-[Install or upgrade](README.md#install) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council/compare/v2.1.0...v2.2.0)
+[Install or upgrade](README.md#install) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.1.0...v2.2.0)
 
 ## 2.1.0
 
-[Local MCP server](https://github.com/dskarthik96/agent-council/releases/tag/v2.1.0) with an offline demo and opt-in live reviews.
+[Local MCP server](https://github.com/dskarthik96/agent-council-cli/releases/tag/v2.1.0) with an offline demo and opt-in live reviews.
 
 ## 2.0.0
 
-[Installable CLI](https://github.com/dskarthik96/agent-council/releases/tag/v2.0.0) with parallel specialist reviews and an optional challenge.
+[Installable CLI](https://github.com/dskarthik96/agent-council-cli/releases/tag/v2.0.0) with parallel specialist reviews and an optional challenge.

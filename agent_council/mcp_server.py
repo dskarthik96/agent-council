@@ -113,7 +113,7 @@ def main(argv=None) -> int:
     try:
         server = create_server(enable_live=args.enable_live, config=args.config)
     except ImportError:
-        print("Install MCP support with python -m pip install '.[mcp]'.", file=sys.stderr)
+        print("Install MCP support with python -m pip install 'agent-council-cli[mcp]'.", file=sys.stderr)
         return 1
     server.run(transport="stdio")
     return 0
