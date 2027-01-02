@@ -234,6 +234,8 @@ def preview_review(cfg, plan, evidence, opts):
              f"{evidence.source} · {data['lines']} lines · {evidence.excluded} sections excluded",
              f"{plan.profile} · {reviewers} · {', '.join(data['providers'])}",
              f"At most {data['max_calls']} calls and {data['max_output_tokens']} output tokens if run."]
+    if plan.reason:
+        lines.append(f"Adaptive profile selected because of {plan.reason}.")
     if data["files"] and opts.command == "review":
         lines.extend(f"- {name}" for name in data["files"])
     lines.extend(f"- {item}" for item in evidence.checks)

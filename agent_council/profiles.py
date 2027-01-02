@@ -18,10 +18,11 @@ class Plan:
     synthesis: int
     snippets: int
     selected: tuple[str, ...]
+    reason: str = ""
 
     def preview(self):
         return {
-            **asdict(self),
+            **{k: v for k, v in asdict(self).items() if k != "reason" or v},
             "routing_method": "rules" if self.selected else "model",
             "max_calls": self.reviewers + bool(self.routing) + bool(self.challenge) + 1,
             "max_output_tokens": self.routing + self.reviewers * self.specialist
@@ -29,7 +30,19 @@ class Plan:
         }
 
 
-def plan_run(agents, question, profile, mode, budget=None):
+def adaptive_profile(text):
+    """Classify the supplied content before any provider calls."""
+    if re.search(r"\b(production|migration|migrate|rollback|security|credentials?|"
+                 r"payments?|irreversible|data loss|pii|breach|delete|drop table)\b", text, re.I):
+        return "deep", "high-impact change or sensitive data"
+    if len(text) > 4000:
+        return "deep", "more than 4000 characters"
+    if len(text) > 240 or re.search(r"\b(compare|versus|vs|tradeoffs?|alternatives)\b", text, re.I):
+        return "balanced", "comparison or more than 240 characters"
+    return "lean", "short input without a detected risk signal"
+
+
+def plan_run(agents, question, profile, mode, budget=None, *, content=None):
     from agent_council.skills import REGISTRY
 
     if not agents or not question.strip():
@@ -37,6 +50,9 @@ def plan_run(agents, question, profile, mode, budget=None):
     roles = {name: cfg.get("skill", name) for name, cfg in agents.items()}
     if any(role not in REGISTRY for role in roles.values()):
         raise ValueError("Unknown specialist skill in config.")
+    reason = ""
+    if profile == "adaptive":
+        profile, reason = adaptive_profile(question if content is None else content)
     count, specialist, synthesis, snippets = PROFILES[profile]
     count = min(count, len(agents))
     selected = ()
@@ -68,7 +84,7 @@ def plan_run(agents, question, profile, mode, budget=None):
             if challenge:
                 challenge = 64 + extra * (challenge - 64) // room
             synthesis = min(synthesis, budget - routing - count * specialist - challenge)
-    return Plan(profile, count, routing, specialist, challenge, synthesis, snippets, selected)
+    return Plan(profile, count, routing, specialist, challenge, synthesis, snippets, selected, reason)
 
 
 FIELDS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")

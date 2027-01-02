@@ -1,5 +1,10 @@
 # Agent Council releases
 
+## 2.5.0 — Unreleased
+
+- Preview or run matched lean, balanced and deep reviews, then score shuffled recommendations offline.
+- Try experimental `--profile adaptive` on questions, briefs, plans and patches. Existing defaults remain unchanged.
+
 ## 2.4.1 — 2027-01-02
 
 - Explain why Council exists with a database rollback example and a support queue pilot that readers can record and revisit.

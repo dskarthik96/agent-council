@@ -1,0 +1,6 @@
+{
+  "decision": "How should we migrate production orders to a new database?",
+  "options": ["Switch all traffic at once", "Migrate one region at a time"],
+  "constraints": ["Rollback must preserve new orders"],
+  "success_criteria": ["Reconcile all writes after a rollback drill"]
+}

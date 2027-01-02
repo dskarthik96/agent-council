@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from agent_council import __version__, workbench
+from agent_council import __version__, benchmark, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
 from agent_council.profiles import PROFILES, plan_run, stage_stats
 from agent_council.providers import KEYS, require_access, targets
@@ -68,7 +68,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
+    commands = {"benchmark", "integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -79,6 +79,7 @@ def main(argv=None) -> int:
     parser.add_argument("--config", type=Path)
     subs = parser.add_subparsers(dest="command")
     integrations.register(subs)
+    benchmark.register(subs)
     setup = subs.add_parser("init", help="Create a config without storing credentials.")
     setup.add_argument("--provider", choices=KEYS)
     setup.add_argument("--model")
@@ -93,8 +94,11 @@ def main(argv=None) -> int:
         output.add_argument("--json", action="store_true")
         output.add_argument("--markdown", action="store_true")
         sub.add_argument("--mode", choices=("standard", "debate"), default="standard")
-        if command in ("run", "review", "plan"):
-            if command == "run":
+        if command in ("run", "review", "plan", "brief"):
+            if command == "brief":
+                sub.add_argument("file", type=Path)
+                sub.add_argument("--preview", action="store_true", help="Validate the brief offline.")
+            elif command == "run":
                 sub.add_argument("question", nargs="+")
             else:
                 run_type = sub.add_mutually_exclusive_group()
@@ -110,13 +114,10 @@ def main(argv=None) -> int:
                     source = sub.add_mutually_exclusive_group()
                     source.add_argument("--staged", action="store_true")
                     source.add_argument("--stdin", action="store_true", help="Read a UTF-8 patch from stdin.")
-            sub.add_argument("--profile", choices=PROFILES, default="balanced" if command == "run" else "lean")
+            sub.add_argument("--profile", choices=(*PROFILES, "adaptive"), default={"run": "balanced", "brief": None}.get(command, "lean"))
             sub.add_argument("--max-tokens", type=int, help="Cap generated tokens across all review calls.")
             sub.add_argument("--dry-run", action="store_true", help="Preview output limits offline.")
             sub.add_argument("--stats", action="store_true", help="Write per-stage usage and timing to stderr.")
-        elif command == "brief":
-            sub.add_argument("file", type=Path)
-            sub.add_argument("--preview", action="store_true", help="Validate and show the brief without calling a model.")
     workbench.register(subs.add_parser("workbench", help="Try the experimental decision lifecycle."))
     subs.add_parser("doctor")
     subs.add_parser("interactive")
@@ -137,6 +138,8 @@ def main(argv=None) -> int:
         return 0
 
     try:
+        if opts.command == "benchmark":
+            return benchmark.execute(opts)
         if opts.command == "integrate":
             integrations.install(opts)
             return 0
@@ -173,8 +176,13 @@ def main(argv=None) -> int:
             print("Configuration checked. Model availability has not been tested.")
             return 0 if configured else 1
         plan = evidence = None
-        if opts.command in ("run", "review", "plan"):
-            if opts.command == "run":
+        if opts.command in ("run", "review", "plan") or (
+                brief and (opts.profile or opts.dry_run or opts.stats or opts.max_tokens is not None)):
+            content = None
+            if brief:
+                question = review_prompt(brief)
+                content = json.dumps(brief, ensure_ascii=False)
+            elif opts.command == "run":
                 question = " ".join(opts.question)
             else:
                 evidence, question = developer.review_input(opts)
@@ -182,8 +190,11 @@ def main(argv=None) -> int:
                     cfg = developer.local_config(cfg, opts.dry_run)
                 if opts.show_input and (opts.live or opts.local) and not opts.dry_run:
                     raise ValueError("Use --show-input with an offline preview.")
+                content = "\n".join(evidence.lines)
             plan = plan_run(cfg.get("agents", {}), question,
-                            opts.profile, opts.mode, opts.max_tokens)
+                            opts.profile or "balanced", opts.mode, opts.max_tokens, content=content)
+            if plan.reason and not opts.dry_run and (not evidence or opts.live or opts.local) and not opts.stats:
+                print(f"Adaptive profile: {plan.profile} ({plan.reason})", file=sys.stderr)
             if opts.dry_run or (evidence and not (opts.live or opts.local)):
                 if evidence:
                     print(developer.preview_review(cfg, plan, evidence, opts))
@@ -222,7 +233,7 @@ def main(argv=None) -> int:
                 review = run_once(question, leader, mode=opts.mode)
             if plan and opts.stats:
                 rows = stage_stats(review, leader.timings, cfg.get("pricing_usd_per_million") or {})
-                print(json.dumps({"profile": plan.profile, "stages": rows}), file=sys.stderr)
+                print(json.dumps({"profile": plan.profile, "reason": plan.reason, "stages": rows}), file=sys.stderr)
         elif opts.command == "memory":
             print(store.all_keys() if opts.action == "list" else
                   json.dumps(store.load(opts.key), indent=2))

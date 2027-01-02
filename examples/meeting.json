@@ -1,0 +1,6 @@
+{
+  "decision": "How should we share weekly progress?",
+  "options": ["Post a note", "Hold a call"],
+  "constraints": ["Two time zones"],
+  "success_criteria": ["Everyone sees blockers by Friday"]
+}

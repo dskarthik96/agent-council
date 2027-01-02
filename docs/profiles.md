@@ -1,5 +1,7 @@
 # Plan a review before spending tokens
 
+See [adaptive selection and paired benchmarks](benchmark.md) for the experimental v2.5 profile.
+
 Use `agent-council run` to combine a review mode with an output budget. Standard collects independent opinions and synthesizes them. Debate adds a challenge if at least two reviewers respond. The [review and plan commands](developer-reviews.md) default to lean. MCP retains its existing limits.
 
 ## Try a 900-token debate offline
