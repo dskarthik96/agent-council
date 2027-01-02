@@ -1,5 +1,7 @@
 # Review a change before merging
 
+Install or upgrade with `python -m pip install --upgrade agent-council-cli`. Run `agent-council --version` and check for 2.3.0 or newer.
+
 Start with a tracked change or a plan in a UTF-8 file. These commands work without credentials and make no model calls.
 
 ```sh
@@ -12,6 +14,12 @@ printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-i
 ```
 
 The last example flags a missing rollback keyword. The check is a reminder to consider recovery. It cannot establish whether the plan is safe.
+
+## Reading the preview
+
+With the bundled configuration, the stdin example above selects the executor and critic. A standard lean review allows three model calls and up to 1,100 generated tokens. The preview itself uses zero model calls. Add `--json` to inspect `checks`, `excluded` and `max_output_tokens` from a script.
+
+If the diff is empty, stage a new file or edit a tracked file. If the input is too large, pass a path such as `agent-council review src/api/` or split the plan into smaller files.
 
 ## What the model sees
 

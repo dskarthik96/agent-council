@@ -1,9 +1,13 @@
 # Agent Council releases
 
-## 2.3.0 (unreleased)
+## 2.3.0 — 2027-01-02
 
 - Create a provider configuration with `init`. Use Anthropic, OpenAI, compatible endpoints or Ollama for all stages, including session compression.
 - Preview Git patches and implementation plans offline. Opt into model review with `--live` or `--local` and check cited lines against the supplied input.
+- Filter changes by path or staging status, read patches and plans from stdin, and inspect the numbered input before sharing it.
+- Keep existing configuration files and CLI entry points. The new commands default to the lean profile. Existing `run` calls still default to balanced.
+
+[Review guide](docs/developer-reviews.md) · [Provider setup](docs/configuration.md#choose-a-provider) · [Changes since 2.2.2](https://github.com/dskarthik96/agent-council-cli/compare/v2.2.2...v2.3.0)
 
 ## 2.2.2
 

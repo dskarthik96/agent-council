@@ -4,14 +4,14 @@
 
 **Get a second opinion before you merge.** Review a Git diff, challenge an implementation plan or compare technical decisions. See which lines support a finding, what reviewers disagree about and what to test next.
 
-[Release notes](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Architecture](#architecture) · [Connect an MCP client](#use-council-in-another-tool)
+[Release notes](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [Quick start](#quick-start) · [Review a change](#review-your-own-work) · [Install](#install) · [Architecture](#architecture) · [Connect an MCP client](#use-council-in-another-tool)
 
 ## Quick start
 
 Install [agent-council-cli from PyPI](https://pypi.org/project/agent-council-cli/) with Python 3.10 or newer, then try a debate without an API key.
 
 ```sh
-python -m pip install agent-council-cli
+python -m pip install --upgrade agent-council-cli
 agent-council demo --mode debate --markdown
 ```
 
@@ -19,22 +19,28 @@ The demo uses fixed responses and makes no network calls. The installed command 
 
 ## Review your own work
 
-From a Git checkout, preview the changes or a plan without an API key. These examples require the 2.3 CLI. Until the release is on PyPI, [install from source](#develop-from-source).
+**New in 2.3.0** — Preview a plan without a Git checkout, configuration or API key. This example checks for validation and rollback steps.
 
 ```sh
-agent-council init
+printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-input
+```
+
+The preview flags the missing rollback keyword and shows the proposed reviewers and output budget. In a checkout with tracked changes, inspect the exact patch lines before asking a model for feedback.
+
+```sh
 agent-council review --show-input
+agent-council review --staged --json
 agent-council plan PLAN.md
 ```
 
-The preview checks the input locally and shows the proposed reviewers and budget. To request model feedback, choose one of the following.
+For model feedback, run `agent-council init` once to create a [provider configuration](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md#choose-a-provider). Existing configurations are preserved. Choose the command that fits your setup.
 
 ```sh
-agent-council review --staged --local       # Ollama on this computer
-agent-council plan PLAN.md --live --mode debate  # configured providers
+agent-council review --staged --local             # installed Ollama model
+agent-council plan PLAN.md --live --mode debate   # configured providers
 ```
 
-`--live` can send your input to external providers. Inspect it first. The [developer review guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) covers stdin, exclusions, line citations and CI.
+Only `review` and `plan` default to offline checks. Their `--live` option can send input to external providers. Inspect it first. The [developer review guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) covers input limits, line citations and CI.
 
 ## Install
 
