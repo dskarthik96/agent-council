@@ -110,14 +110,16 @@ Read the recommendations before comparing the methods. Did an extra reviewer unc
 
 ### How much review does this need?
 
-In the v2.5 development checkout, try these offline previews from the repository root.
+With **v2.5.0**, you can preview which profile Council would choose and compare the cost of reviewing the same decision three ways. Try the support queue brief above. Both commands run offline.
 
 ```sh
-python run.py brief examples/migration.json --profile adaptive --dry-run
-python run.py benchmark run examples/*.json --max-tokens 1200
+agent-council brief brief.json --profile adaptive --dry-run
+agent-council benchmark run brief.json --max-tokens 1200
 ```
 
-The migration triggers a deep review because it mentions production and rollback. Adaptive routing uses local rules and leaves the existing defaults alone. To test whether it earns the extra cost, [run a blinded benchmark](docs/benchmark.md) and score the answers before looking at the profiles. A benchmark sends data to models only with `--live` and an output directory.
+The first command selects **balanced** for this brief and explains why. The second previews lean, balanced and deep. With the bundled configuration, the three reviews together allow up to **14 calls and 3,500 generated tokens**. Input tokens are separate.
+
+To find out whether extra reviewers catch a risk you missed, [run a blinded benchmark](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/benchmark.md). Live trials require `--live` and a new `--output` directory and may incur charges. Grade the shuffled answers before opening the results. Council reuses the chosen profile’s answer to evaluate adaptive routing without a fourth review.
 
 ## Review a plan or patch
 
@@ -168,6 +170,7 @@ agent-council run --dry-run --profile lean --mode debate --max-tokens 900 "How s
 | Lean | 2 | 1,100 tokens | 1,300 tokens |
 | Balanced | 3 | 4,700 tokens | 5,200 tokens |
 | Deep | 4 | 8,128 tokens | 8,628 tokens |
+| Adaptive (opt-in) | Depends on selected profile | Uses selected limit | Uses selected limit |
 
 `review` and `plan` default to lean. `run` defaults to balanced. The limits cover generated output across Council calls. Input tokens and charges are separate. Add `--stats` to a live Council command for stage usage on stderr, leaving stdout available for JSON or Markdown. [Token budgets](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md) · [Privacy and pricing](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md)
 
