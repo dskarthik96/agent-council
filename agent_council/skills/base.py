@@ -103,21 +103,23 @@ class BaseSkill:
         question: str,
         shared_context: str = "",
         conversation: Optional[list[dict]] = None,
+        *, max_tokens: int = 1024,
     ) -> SkillResponse:
         if self._is_local():
-            return self._respond_local(question, shared_context, conversation)
-        return self._respond_anthropic(question, shared_context, conversation)
+            return self._respond_local(question, shared_context, conversation, max_tokens)
+        return self._respond_anthropic(question, shared_context, conversation, max_tokens)
 
     def _respond_anthropic(
         self,
         question: str,
         shared_context: str,
         conversation: Optional[list[dict]],
+        max_tokens: int,
     ) -> SkillResponse:
         messages = list(conversation or []) + [{"role": "user", "content": question}]
         resp = self.client.messages.create(
             model=self.model,
-            max_tokens=1024,
+            max_tokens=max_tokens,
             system=self._build_system(shared_context),
             messages=messages,
         )
@@ -136,6 +138,7 @@ class BaseSkill:
         question: str,
         shared_context: str,
         conversation: Optional[list[dict]],
+        max_tokens: int,
     ) -> SkillResponse:
         """Call a local Ollama model via its OpenAI-compatible API."""
         try:
@@ -155,7 +158,7 @@ class BaseSkill:
         messages += list(conversation or [])
         messages.append({"role": "user", "content": question})
 
-        resp = local.chat.completions.create(model=self.model, max_tokens=1024, messages=messages)
+        resp = local.chat.completions.create(model=self.model, max_tokens=max_tokens, messages=messages)
         text = resp.choices[0].message.content or ""
         usage = resp.usage
 

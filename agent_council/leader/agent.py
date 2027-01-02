@@ -12,6 +12,7 @@ Sub-agents never speak directly to the user.
 from __future__ import annotations
 
 import json
+from time import perf_counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from typing import TYPE_CHECKING
@@ -62,6 +63,8 @@ class LeaderAgent:
         self.model = model
         self.local_models = local_models or []
         self.ui = ui
+        self.plan = None
+        self.timings = {}
         self.routing_usage: SkillResponse | None = None
         self.routing_fallback = False
         self._client: anthropic.Anthropic | None = None
@@ -77,6 +80,8 @@ class LeaderAgent:
     # ── routing ───────────────────────────────────────────────────────────────
 
     def _route(self, question: str, ctx: str) -> list[str]:
+        limit = self.plan.reviewers if self.plan else 3
+        route_prompt = _ROUTE_SYSTEM.replace("1–3", f"1–{limit}")
         descriptions = "\n".join(
             f"- {name}: {skill.description}"
             for name, skill in self.skills.items()
@@ -88,7 +93,7 @@ class LeaderAgent:
             resp = self.client.messages.create(
                 model=routing_model,
                 max_tokens=128,
-                system=[{"type": "text", "text": _ROUTE_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+                system=[{"type": "text", "text": route_prompt, "cache_control": {"type": "ephemeral"}}],
                 messages=[{"role": "user", "content": f"Question: {question}\n\nAgents:\n{descriptions}"}],
             )
             self.routing_usage = self._response(resp)
@@ -102,7 +107,7 @@ class LeaderAgent:
                     model=routing_model,
                     max_tokens=128,
                     messages=[
-                        {"role": "system", "content": _ROUTE_SYSTEM},
+                        {"role": "system", "content": route_prompt},
                         {"role": "user", "content": f"Question: {question}\n\nAgents:\n{descriptions}"},
                     ],
                 )
@@ -130,7 +135,7 @@ class LeaderAgent:
         if not isinstance(names, list):
             return self._fallback_route()
         valid = (name for name in names if isinstance(name, str) and name in self.skills)
-        return list(dict.fromkeys(valid))[:3] or self._fallback_route()
+        return list(dict.fromkeys(valid))[:self.plan.reviewers if self.plan else 3] or self._fallback_route()
 
     @staticmethod
     def _response(response) -> SkillResponse:
@@ -166,7 +171,7 @@ class LeaderAgent:
 
     def _judge(self, question, perspectives, ctx, challenge=None) -> SkillResponse:
         return self._ask(_JUDGE_SYSTEM, question, perspectives, ctx,
-                         max_tokens=1500, challenge=challenge)
+                         max_tokens=self.plan.synthesis if self.plan else 1500, challenge=challenge)
 
     def decide_single(self, question: str) -> "CouncilResult":
         """Run one synthesis call as a same-model comparison baseline."""
@@ -180,7 +185,7 @@ class LeaderAgent:
             "Identify the strongest disagreement or shared weak assumption, steelman both "
             "sides where relevant, and name the smallest test that would resolve the uncertainty. "
             "Do not invent disagreement or evidence.",
-            question, perspectives, ctx, max_tokens=500,
+            question, perspectives, ctx, max_tokens=self.plan.challenge if self.plan else 500,
         )
 
     def decide(self, question: str, *, mode: str = "standard") -> "CouncilResult":
@@ -188,14 +193,19 @@ class LeaderAgent:
             raise ValueError("Unknown council mode.")
         if not question.strip() or not self.skills:
             raise ValueError("A question and at least one configured specialist are required.")
+        self.timings = {}
         ctx = self.shared_context.build(
-            query=question, session_summary=self.memory.get_context()
+            query=question, session_summary=self.memory.get_context(),
+            **({"max_snippets": self.plan.snippets} if self.plan else {})
         )
         self.routing_usage = None
         self.routing_fallback = False
         self._status("leader", "routing")
         try:
-            chosen = self._route(question, ctx)
+            if self.plan and self.plan.selected:
+                chosen = list(self.plan.selected)
+            else:
+                chosen = self._timed("routing", self._route, question, ctx)
         except Exception:
             chosen = self._fallback_route()
         if mode == "debate" and len(chosen) < 2:
@@ -206,9 +216,14 @@ class LeaderAgent:
         self._status("leader", "waiting")
         for name in self.skills:
             self._status(name, "thinking" if name in chosen else "skipped")
-        with ThreadPoolExecutor(max_workers=min(3, len(chosen))) as pool:
+        prompt = question
+        if self.plan and self.plan.profile == "lean":
+            prompt += "\nBe concise. Give your recommendation, strongest risk and next test."
+        limits = {"max_tokens": self.plan.specialist} if self.plan else {}
+        with ThreadPoolExecutor(max_workers=len(chosen)) as pool:
             futures = {
-                pool.submit(self.skills[name].respond, question, shared_context=ctx): name
+                pool.submit(self._timed, f"specialist/{name}", self.skills[name].respond,
+                            prompt, shared_context=ctx, **limits): name
                 for name in chosen
             }
             for future in as_completed(futures):
@@ -231,12 +246,12 @@ class LeaderAgent:
         if mode == "debate" and len(perspectives) >= 2:
             self._status("leader", "challenging")
             try:
-                challenge = self._challenge(question, perspectives, ctx)
+                challenge = self._timed("challenge", self._challenge, question, perspectives, ctx)
             except Exception as error:
                 failures["challenge"] = type(error).__name__
 
         self._status("leader", "judging")
-        final = self._judge(question, perspectives, ctx, challenge)
+        final = self._timed("synthesis", self._judge, question, perspectives, ctx, challenge)
         self._status("leader", "done", final)
         try:
             self.memory.add(question, {k: v.text for k, v in perspectives.items()}, final.text)
@@ -244,6 +259,13 @@ class LeaderAgent:
             failures["memory"] = type(error).__name__
         return CouncilResult(question, chosen, perspectives, final, mode, challenge,
                              failures, self.routing_usage, self.routing_fallback)
+
+    def _timed(self, stage, fn, *args, **kwargs):
+        start = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            self.timings[stage] = perf_counter() - start
 
     def _status(self, name, status, result=None) -> None:
         if self.ui:
