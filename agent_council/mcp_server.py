@@ -12,7 +12,7 @@ from typing import Any, Literal
 from agent_council import __version__, developer, workbench
 from agent_council.profiles import plan_run
 from agent_council.brief import normalize_brief
-from agent_council.demo import QUESTION, build_demo
+from agent_council.demo import result as demo_result
 from agent_council.providers import require_access
 from agent_council.runtime import build_leader, resolve_config
 
@@ -64,7 +64,7 @@ def create_server(*, enable_live: bool = False, config: Path | None = None):
     @server.tool(structured_output=True)
     def council_demo(mode: Mode = "standard") -> dict[str, Any]:
         """Return a fixed example decision without credentials or provider calls."""
-        return {"demo": True, **build_demo().decide(QUESTION, mode=mode).to_dict()}
+        return demo_result(mode)
 
     @server.tool(structured_output=True)
     def council_frame(brief: dict[str, Any]) -> dict[str, Any]:

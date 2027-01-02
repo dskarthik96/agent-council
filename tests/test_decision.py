@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from agent_council import decision, samples
+from agent_council import decision, demo as samples
 from agent_council.cli import main
 from agent_council.demo import build_demo
 from agent_council.leader.agent import LeaderAgent
@@ -26,7 +26,8 @@ class DecisionTests(TestCase):
     def test_demo_matches_documents_and_views(self):
         with patch("agent_council.cli.resolve_config") as config:
             self.assertEqual((EXAMPLES / "payment-retries.md").read_text().strip(), samples.PAYMENT)
-            demo = ["demo", "--payment-retries"]
+            demo = ["demo"]
+            self.assertEqual(self.invoke("demo"), self.invoke("demo", "--payment-retries"))
             self.assertIn("Hold the 5%", self.invoke(*demo))
             self.assertIn("FAIL / UNKNOWN", self.invoke(*demo, "--view", "tree"))
             md = self.invoke(*demo, "--view", "handoff", "--markdown")
@@ -56,7 +57,7 @@ class DecisionTests(TestCase):
     def test_offline_reuse_and_warnings(self):
         with TemporaryDirectory() as tmp, patch("agent_council.cli.resolve_config") as config:
             path = Path(tmp) / "saved.json"
-            data = samples.result(payment=True)
+            data = samples.result()
             data["failures"] = {"critic": "TimeoutError"}
             data["references"]["unknown"] = ["L55"]
             data["decision_card"]["pass"] = "Forged"
@@ -87,7 +88,7 @@ class DecisionTests(TestCase):
             self.skipTest("Install the tui extra")
         from agent_council.ui.guided_terminal import Session, worker
         state = Session()
-        state.key("5")
+        state.key("1")
         self.assertEqual(state.snapshot.evidence.lines, samples.PAYMENT.splitlines())
         state.goto("running")
         worker(state.snapshot, state.stopped, state.queue)

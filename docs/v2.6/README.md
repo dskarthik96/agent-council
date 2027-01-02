@@ -8,7 +8,7 @@
 
 ## Implementation status
 
-The [terminal guide](guide.md) covers the development implementation. The screenshots and script below are the original concept. The implemented UI uses prompt_toolkit as an optional extra for cross-platform focus, resize and keyboard input. Live requests require Shift+S. The usability pilot is pending.
+The [terminal guide](guide.md) covers the development implementation. The implemented UI uses prompt_toolkit as an optional extra for cross-platform focus, resize and keyboard input. Live requests require Shift+S. The usability pilot is pending.
 
 - [#30 Offline preview](https://github.com/dskarthik96/agent-council-cli/issues/30)
 - [#31 Approval](https://github.com/dskarthik96/agent-council-cli/issues/31)
@@ -21,19 +21,9 @@ Use the [payment retry exercise](../payment-retries.md) to check whether people 
 
 Ask each tester to decide whether to roll out, explain which result would reverse that choice and prepare a task another developer could verify. Rotate the starting view. Record which views people use unaided, whether they distinguish assumptions from observed results, and whether the exported checklist is usable without rewriting. Compare with the full response before deciding whether to change the default. Treat this preference as an open question for #33.
 
-## Try the concept
+## Try the review
 
-From the repository root, run `python3 docs/v2.6/terminal-preview.py` with Python 3.10+. Type a letter and press Enter. Try **p** for a different budget, **c** to inspect the proposed request, **b** to back out, then **c** and **r** to simulate approval. Use **s** for the staged patch and **q** to quit. This standalone script uses only fixtures. It reads no project files, starts no clients and incurs no charges. The proposed CLI command is not installed by v2.5.
-
-![Preview a migration plan, the lean profile and its output ceiling](preview.png)
-
-The plan contains both verification and rollback terms. A keyword check cannot establish whether orders survive the rollback. That gap is the reason to seek another opinion.
-
-![Check the sample recipient, data and budget before simulating a review](confirm.png)
-
-![A simulated reviewer questions write recovery and proposes a test order](findings.png)
-
-The mockup abbreviates the recipient list and skips waiting. The shipping version must identify every potential destination, show progress and label partial results.
+Run `agent-council tui` and choose **1** for the offline payment review. Press **c** and **Shift+S** to simulate. Press **v** to inspect the decision tree and again for the implementation checklist. The same result is available with `agent-council demo`.
 
 ## Why this fits the roadmap
 
@@ -88,7 +78,7 @@ Target 80×24 with a single scrolling column. At wider sizes show evidence besid
 
 | Milestone | Deliverable | Gate |
 | --- | --- | --- |
-| A · Concept | This fixture walkthrough and a comparison with the documented CLI | Three developers can explain what gets sent and how to cancel. If the text preview solves the same problem, improve it first. |
+| A · Concept | The payment retry walkthrough and a comparison with the documented CLI | Three developers can explain what gets sent and how to cancel. If the text preview solves the same problem, improve it first. |
 | B · Offline alpha | Real Git and plan previews with filtering, navigation, budgets and equivalent commands | Golden tests match CLI evidence and plans. No network, credential prompts or writes during preview. |
 | C · Opt-in beta | Confirmation, configured and local execution, cancellation, result navigation and explicit export | Fake-provider tests cover stale input, mixed destinations, missing keys, partial and total failure, invalid citations and interrupted runs. |
 | D · v2.6 decision | Publish pilot findings and decide whether to ship, simplify or defer | Require the safety and usability thresholds below. Keep the feature opt-in. |

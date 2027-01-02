@@ -59,27 +59,15 @@ If you see `agent-council` followed by a version number, you're ready. Your vers
 
 ## Quick start
 
-**Should a small team build or buy its first LLM evaluation tool?** Run this offline demo to see how a second reviewer changes the team's next step. It uses fixed, fictional responses and needs no account or API key.
+**Could a retry charge a customer twice?** Run the offline payment demo to see how Council turns a risky rollout into a testable decision. It uses a fixed fictional result and needs no account, API key or payment gateway.
 
 ```sh
-agent-council demo --mode debate
+agent-council demo
 ```
 
-![Offline debate about building or buying an evaluation tool. The strategist suggests a hosted trial, the critic flags vendor lock-in, and the team decides to test ten portable cases.](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/demo.png)
+![Payment retry demo showing a rollout hold, the risk of duplicate charges and a sandbox test](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/demo.png)
 
-The strategist suggests a hosted trial. The critic asks whether the team could switch vendors later. Together those suggestions give the team a concrete test **before buying**. Run ten cases, export them, and check that they still work outside the hosted tool.
-
-To save the example as a readable decision record, run `agent-council demo --mode debate --markdown > demo-review.md`. To try your own material, [preview a plan or Git patch](#review-a-plan-or-patch) or [compare options in a decision brief](#work-through-a-decision).
-
-### Try the migration example
-
-On macOS or Linux, pipe this fictional plan into the offline checker.
-
-```sh
-printf 'Switch databases. Verify error rates. Roll back the app if errors rise.\n' | agent-council plan - --show-input
-```
-
-The plan mentions both validation and rollback, so the keyword checks produce no warnings. They cannot tell whether the data will survive. To get a second opinion, save the sentence in `PLAN.md` and use one of the [review commands](#review-a-plan-or-patch). Look for a specific failure mode and a way to reproduce it. The database example above illustrates a possible finding. Actual model responses vary.
+Use `agent-council demo --mode debate` to see the challenge, or [turn this review into an implementation checklist](#could-a-retry-charge-a-customer-twice).
 
 ## Guided terminal review · v2.6 development preview
 
@@ -90,7 +78,7 @@ python -m pip install '.[tui]'
 agent-council tui
 ```
 
-Press **1** to explore the offline migration sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited rollback line. The sample needs no account and sends nothing.
+Press **1** to explore the offline payment retry sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited retry rule. The sample needs no account and sends nothing.
 
 For your own changes, choose staged or tracked Git changes or a plan file. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
 
@@ -101,7 +89,7 @@ Imagine your coding assistant has added automatic retries to checkout. Before yo
 Try the **v2.6 offline example** from the development install above. No keys or payment gateway required.
 
 ```sh
-agent-council demo --payment-retries --json > payment-review.json
+agent-council demo --json > payment-review.json
 agent-council decision payment-review.json
 agent-council decision payment-review.json --view tree
 agent-council decision payment-review.json --view handoff --markdown > payment-tasks.md
@@ -117,7 +105,7 @@ Drop the response after a successful charge. Retry twice.
 
 Open `payment-tasks.md` with your coding assistant to turn the finding into an implementation task and regression test. Review the resulting patch with `agent-council review --staged --show-input`. The demo proposes a test. Your team runs it and verifies the outcome.
 
-Prefer the terminal UI? Choose **5**, press **c**, then **Shift+S** to simulate. Press **v** to cycle through decision, tree, handoff and full report. Press **e** to export the current view. [Follow the complete walkthrough](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/payment-retries.md) · [See the generated handoff](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/payment-handoff.md)
+Prefer the terminal UI? Choose **1**, press **c**, then **Shift+S** to simulate. Press **v** to cycle through decision, tree, handoff and full report. Press **e** to export the current view. [Follow the complete walkthrough](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/payment-retries.md) · [See the generated handoff](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/payment-handoff.md)
 
 ## Choose a workflow
 

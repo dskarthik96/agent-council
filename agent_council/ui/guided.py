@@ -8,12 +8,12 @@ import shlex
 from threading import Event
 from urllib.parse import urlsplit
 
-from agent_council import developer, samples
+from agent_council import demo, developer
 from agent_council.profiles import Plan, plan_run, stage_stats
 from agent_council.providers import Target, targets
 from agent_council.runtime import DEFAULT_CONFIG, build_leader, load_config, resolve_config
 
-SAMPLE = samples.MIGRATION
+SAMPLE = demo.PAYMENT
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,6 @@ class Request:
     budget: int | None = None
     local_model: str = ""
     config: Path | None = None
-    payment: bool = False
 
     @property
     def command(self):
@@ -73,7 +72,7 @@ class Snapshot:
 def prepare(req: Request) -> Snapshot:
     """Never probe providers, load history or create state directories here."""
     if req.source == "sample":
-        evidence = developer.filter_source("plan", "sample", samples.PAYMENT if req.payment else SAMPLE)
+        evidence = developer.filter_source("plan", "sample", SAMPLE)
         cfg, root = load_config(DEFAULT_CONFIG), DEFAULT_CONFIG.parent
     else:
         if req.source == "plan" and req.path in ("", "-"):
@@ -140,7 +139,7 @@ class Guard:
 def run_approved(snapshot, stopped, progress):
     req = snapshot.request
     if req.source == "sample":
-        return samples.result(req.payment)
+        return demo.result(req.mode)
     if stopped.is_set():
         raise Cancelled()
     if prepare(req) != snapshot:

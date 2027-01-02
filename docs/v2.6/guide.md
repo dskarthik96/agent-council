@@ -11,11 +11,11 @@ The optional prompt_toolkit dependency handles input, resize and screen restorat
 
 ## First run without keys
 
-Press **1** for the fictional database migration. Look at L3. Rolling the application back might leave new orders behind. Use **p** to compare output limits, **c** to inspect the confirmation and **Shift+S** to simulate the result. Press **j**, type **3** and press Enter to see the original line. The answer is fixed regardless of your chosen profile. No files or models are needed for the sample. Exporting creates a file only when requested.
+Press **1** for the fictional payment retry review. Look at L3. Retrying after a timeout could charge a customer twice. Use **p** to compare output limits, **c** to inspect the confirmation and **Shift+S** to simulate the result. Press **j**, type **3** and press Enter to see the original line. The answer is fixed regardless of your chosen profile. No files or models are needed for the sample. Exporting creates a file only when requested.
 
 ## Turn a decision into a task
 
-Choose **5** for the [payment retry walkthrough](../payment-retries.md). Simulate with **c** and **Shift+S**. Read the decision, press **v** once for the test and its two possible outcomes, then again for an implementation checklist. Press **e** to save that checklist to a new Markdown file. Use **v** again for the full report with evidence and usage when available. Switching views makes no additional calls. If the model did not supply a complete decision card, the original full response remains available.
+Continue the [payment retry walkthrough](../payment-retries.md) from the simulated result. Read the decision, press **v** once for the test and its two possible outcomes, then again for an implementation checklist. Press **e** to save that checklist to a new Markdown file. Use **v** again for the full report with evidence and usage when available. Switching views makes no additional calls. If the model did not supply a complete decision card, the original full response remains available.
 
 ## Review a real change
 

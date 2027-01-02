@@ -9,7 +9,7 @@ A checkout developer is adding two retries after gateway timeouts. The [six-line
 Use the v2.6 checkout with Python 3.10 or newer. Install with `python -m pip install '.[tui]'` in an active virtual environment. Choose new filenames for shell redirections. The example needs no credentials.
 
 ```sh
-agent-council demo --payment-retries --json > payment-review.json
+agent-council demo --json > payment-review.json
 agent-council decision payment-review.json
 agent-council decision payment-review.json --view tree
 agent-council decision payment-review.json --view handoff --markdown > payment-tasks.md
@@ -24,7 +24,7 @@ Hold rollout. Verify the gateway's duplicate protection.
      └─ Duplicate or unknown outcome → stop retries and reconcile.
 ```
 
-In the TUI choose **5**, press **c**, then **Shift+S** to simulate. Use **v** to move from decision to tree, handoff, full report and back. Press **j**, enter **3** and press Enter to inspect the retry rule. Escape returns to the same view. Press **e** to save the current view as a new Markdown file. The two sample options never call providers. Opening the actual file with **4** is a real review and Shift+S can incur charges.
+In the TUI choose **1**, press **c**, then **Shift+S** to simulate. Use **v** to move from decision to tree, handoff, full report and back. Press **j**, enter **3** and press Enter to inspect the retry rule. Escape returns to the same view. Press **e** to save the current view as a new Markdown file. The sample never calls a provider. Opening the actual file with **4** is a real review and Shift+S can incur charges.
 
 ## Use the result to build
 

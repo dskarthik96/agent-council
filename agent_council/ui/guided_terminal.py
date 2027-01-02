@@ -21,12 +21,11 @@ from agent_council.ui import guided
 from agent_council.profiles import PROFILES
 
 PROFILES_MENU = (*PROFILES, "adaptive")
-SOURCES = ("sample", "staged", "tracked", "plan", "sample")
-MENU = ("Try a migration plan    · fictional, no keys",
+SOURCES = ("sample", "staged", "tracked", "plan")
+MENU = ("Try payment retries     · fictional, no keys",
         "Staged Git changes      · index only",
         "Tracked Git changes     · against HEAD",
-        "Open a plan file        · UTF-8 text",
-        "Try payment retries     · fictional, no keys")
+        "Open a plan file        · UTF-8 text")
 STYLE = Style.from_dict({
     "title": "bold bg:#153347 #87e5f2", "accent": "bold #57dcca",
     "notice": "bold #ffca78", "keys": "bg:#203347 #ffffff",
@@ -210,11 +209,10 @@ class Session:
         elif self.page == "home":
             if key in ("up", "backtab", "down", "tab"):
                 self.pick = (self.pick + (-1 if key in ("up", "backtab") else 1)) % len(MENU)
-            elif key == "enter" or key in ("1", "2", "3", "4", "5"):
+            elif key == "enter" or key in ("1", "2", "3", "4"):
                 if key != "enter":
                     self.pick = int(key) - 1
-                self.req = guided.Request(source=SOURCES[self.pick], config=self.config,
-                                          payment=self.pick == 4)
+                self.req = guided.Request(source=SOURCES[self.pick], config=self.config)
                 if self.req.source == "plan":
                     self.edit("path")
                 else:
@@ -338,7 +336,7 @@ class Session:
         if self.page == "findings":
             switch = "v Next view  " if self.data.get("decision_card") else ""
             return switch + "j Line   e Export view   Esc Preview   q Quit"
-        return {"home": "↑↓ Select   Enter Open   1–5 Quick select   ? Help   q Quit",
+        return {"home": "↑↓ Select   Enter Open   1–4 Quick select   ? Help   q Quit",
                 "running": "Ctrl+C Cancel",
                 "evidence": "↑↓ Scroll   Esc Findings"}[self.page]
 

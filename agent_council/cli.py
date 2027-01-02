@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     setup.add_argument("--base-url")
     descriptions = {"review": "Check a Git diff or a patch from stdin (offline by default).",
                         "plan": "Check an implementation plan (offline by default).",
-                        "run": "Ask the council a question.", "demo": "Try a fixture review offline.",
+                        "run": "Ask the council a question.", "demo": "Try the payment retry review offline.",
                         "brief": "Review a structured decision brief."}
     for command in descriptions:
         sub = subs.add_parser(command, help=descriptions[command])
@@ -101,7 +101,7 @@ def main(argv=None) -> int:
         sub.add_argument("--view", choices=decision.VIEWS,
                          help="Select output format. Normal live and offline rules still apply.")
         if command == "demo":
-            sub.add_argument("--payment-retries", action="store_true", help="Simulate a checkout rollout review.")
+            sub.add_argument("--payment-retries", action="store_true", help=argparse.SUPPRESS)
         sub.add_argument("--mode", choices=("standard", "debate"), default="standard")
         if command in ("run", "review", "plan", "brief"):
             if command == "brief":
@@ -143,18 +143,13 @@ def main(argv=None) -> int:
     if opts.command != "decision" and getattr(opts, "view", None):
         if opts.json or getattr(opts, "via", None):
             parser.error("--view is for Council text or Markdown. JSON includes the entire decision_card.")
-        if opts.command == "demo" and not opts.payment_retries:
-            parser.error("Use demo --payment-retries to explore structured views.")
     if opts.command == "demo":
-        if opts.payment_retries:
-            from agent_council import samples
-            result = samples.result(payment=True)
-            print(json.dumps(result, ensure_ascii=False) if opts.json else
-                  developer.render(result, opts.markdown, opts.view or "decision"))
-            return 0
-        from agent_council.demo import main as demo_main
+        from agent_council.demo import result as demo_result
 
-        demo_main(json_output=opts.json, markdown=opts.markdown, mode=opts.mode)
+        result = demo_result(opts.mode)
+        view = opts.view or ("full" if opts.mode == "debate" else "decision")
+        print(json.dumps(result, ensure_ascii=False) if opts.json else
+              developer.render(result, opts.markdown, view))
         return 0
 
     try:

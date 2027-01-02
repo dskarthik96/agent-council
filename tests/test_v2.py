@@ -24,7 +24,7 @@ class DebateTests(unittest.TestCase):
         council._judge = judge
         result = council.decide(QUESTION, mode="debate")
         self.assertEqual(result.skills_consulted, ["strategist", "critic"])
-        self.assertIn("exported", result.challenge.text)
+        self.assertIn("two charges", result.challenge.text)
         self.assertIs(judge.call_args.args[-1], result.challenge)
 
     def test_failed_specialist_is_reported_and_single_opinion_skips_debate(self):

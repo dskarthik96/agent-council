@@ -50,7 +50,7 @@ See the [Codex MCP guide](https://developers.openai.com/codex/mcp) and [Claude C
 | --- | --- | --- |
 | `council_preview` | `kind` of `patch` or `plan` and `text` | Check supplied text and estimate limits offline. |
 | `council_review_text` | Same as preview | With `--enable-live`, send filtered text to Council and match cited lines. |
-| `council_demo` | Optional `mode` of `standard` or `debate` | Always available. Returns a fictional example without a model call. |
+| `council_demo` | Optional `mode` of `standard` or `debate` | Always available. Returns the same fictional payment retry review as the CLI without a model call. |
 | `council_frame` | Structured brief | Always available. Validates a brief and suggests a follow-up without calling a model. |
 | `council_brief_review` | Structured brief and optional `method` | With `--enable-live`, runs one Workbench review. |
 | `council_review` | `question` and optional `mode` | Available with `--enable-live`. Starts a fresh decision review using your local configuration and provider credentials. |
