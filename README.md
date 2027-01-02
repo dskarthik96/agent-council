@@ -4,9 +4,17 @@
 [![CI](https://github.com/dskarthik96/agent-council-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/dskarthik96/agent-council-cli/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/dskarthik96/agent-council-cli/blob/main/LICENSE)
 
-**Get a second opinion on a decision, a plan, or a code change.** Agent Council is a Python command-line tool that asks specialists to review the same question independently. It brings their recommendations and objections together so you can decide what to try and what evidence would change your mind.
+**Get a second opinion before you commit to a plan, a code change, or a decision.** Agent Council is a Python CLI that lets you inspect the input, compare independent reviews, and record what would make you change course.
 
 [Install](#install) · [Quick start](#quick-start) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
+
+## Why Agent Council exists
+
+A plan can sound convincing and still leave out the one thing that matters when it fails. If an AI assistant wrote your rollout plan, asking it to polish the plan again may leave the same assumption unchallenged.
+
+Consider a change that moves customer records to a new database. The plan says to roll back the application if errors rise. **What happens to records written after the switch?** An independent reviewer might spot that the old database will be missing those writes. Before launch, create a test record after cutover, rehearse the rollback, and check that the record survives.
+
+Use Council when a missed assumption could change what you do next. For a small edit, an offline check or one opinion may be enough. For a hard-to-reverse change, ask specialists to review it independently, challenge their conclusions, and name a test that would settle the disagreement. You can save the decision and revisit it when evidence arrives.
 
 ## Install
 
@@ -40,6 +48,16 @@ The demo uses fixed, fictional responses. Here is the substance of its output.
 | Challenge | Test whether evaluation cases can be exported intact. |
 
 The challenge gives the team a concrete test to run before buying. Try the [full build-or-buy example](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/build-or-buy.md) or [a staged rollout](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/rollout-review.md).
+
+### Try the migration example
+
+On macOS or Linux, pipe this fictional plan into the offline checker.
+
+```sh
+printf 'Switch databases. Verify error rates. Roll back the app if errors rise.\n' | agent-council plan - --show-input
+```
+
+The plan mentions both validation and rollback, so the keyword checks produce no warnings. They cannot tell whether the data will survive. To get a second opinion, save the sentence in `PLAN.md` and use one of the [review commands](#review-a-plan-or-patch). Look for a specific failure mode and a way to reproduce it. The database example above illustrates a possible finding. Actual model responses vary.
 
 ## Choose a workflow
 
@@ -76,7 +94,21 @@ agent-council workbench show decision.json --markdown
 
 For model feedback, [configure a provider](#multi-agent-reviews) and run `agent-council brief brief.json --mode debate --markdown`. Later, put the pilot results in `results.md` and inspect what would be sent with `agent-council workbench revisit decision.json --evidence results.md --preview`.
 
-The experimental [Decision Workbench](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md) also compares single-model, standard, and debate reviews of the same brief.
+For example, if only 87 of 100 tickets received a reply within four hours, the pilot missed its 90% target. That meets the trigger you recorded. Before expanding, check where the 13 late tickets waited and whether the new queue caused the delay.
+
+### Is another review worth it?
+
+After [provider setup](#multi-agent-reviews), use the same `brief.json` to compare a single model, standard Council, and debate. This optional command makes **three live reviews with up to 12 model calls**. It may incur charges.
+
+```sh
+agent-council workbench compare brief.json > comparison.json
+```
+
+In `comparison.json`, open `reviews.single`, `reviews.standard`, and `reviews.debate`. Each successful review includes `result.decision.text`, `result.usage`, `result.failures`, and `elapsed_seconds`. A failed review has an `error` field.
+
+Read the recommendations before comparing the methods. Did an extra reviewer uncover a risk you could verify, change your choice, or suggest a better test? Compare that benefit with the elapsed time, token usage, and failed stages in the [Workbench results](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md#live-comparison). If the extra reviews repeat the first answer, use the simpler method next time.
+
+The [benchmarking roadmap](https://github.com/dskarthik96/agent-council-cli/issues/14) proposes measuring these trade-offs before automatically choosing how much review a task needs. Today you choose the method and budget yourself.
 
 ## Review a plan or patch
 

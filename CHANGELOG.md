@@ -1,5 +1,11 @@
 # Agent Council releases
 
+## 2.4.1 — 2027-01-02
+
+- Explain why Council exists with a database rollback example and a support queue pilot that readers can record and revisit.
+- Show how to compare the value of a second opinion against time and token usage. Add troubleshooting and a [contributor guide](CONTRIBUTING.md).
+- Refresh the PyPI project description. CLI behavior and configuration are unchanged.
+
 ## 2.4.0 — 2027-01-02
 
 - Install Codex and Claude Code project skills with `integrate`. Optional MCP registration keeps live tools disabled by default.
