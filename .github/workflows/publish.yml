@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'dskarthik96/agent-council-cli' && startsWith(github.ref, 'refs/tags/v') && !github.event.release.prerelease
+    if: github.repository == 'dskarthik96/agent-council-cli' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,14 +21,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require a published stable release from main
+      - name: Verify release type and ancestry on main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(rc[1-9][0-9]*)?$ ]]
+          candidate=false
+          if [[ "$GITHUB_REF_NAME" == *rc* ]]; then candidate=true; fi
           git merge-base --is-ancestor HEAD origin/main
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" |
-            jq -e '.draft == false and .prerelease == false'
+            jq -e --argjson candidate "$candidate" '.draft == false and .prerelease == $candidate'
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -50,7 +52,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           wheel=$(echo "$GITHUB_WORKSPACE"/dist/*.whl)
-          python -m pip install "${wheel}[mcp]"
+          python -m pip install "${wheel}[mcp,tui]"
           test "$(agent-council --version)" = "agent-council ${GITHUB_REF_NAME#v}"
           agent-council run --dry-run --profile lean --json "Should we migrate?"
       - run: python -m unittest discover -s tests -v

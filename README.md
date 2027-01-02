@@ -10,10 +10,10 @@
 
 ## Try the 2.7.0rc1 candidate
 
-The stable PyPI install below provides v2.5.0. To try the combined release in a separate virtual environment, run these commands from the candidate checkout.
+The stable PyPI install below provides v2.5.0. To test the prerelease from PyPI, use a separate Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install '.[mcp,tui]'
+python -m pip install 'agent-council-cli[mcp,tui]==2.7.0rc1'
 agent-council --version
 agent-council review --base main --file-by-file --compact
 ```
