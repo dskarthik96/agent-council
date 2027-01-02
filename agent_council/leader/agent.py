@@ -18,6 +18,7 @@ from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 
+from agent_council import decision as decisions
 from agent_council.skills.base import BaseSkill, SkillResponse
 from agent_council.core.models import pick_model
 from agent_council.providers import Target
@@ -116,7 +117,8 @@ class LeaderAgent:
         return result
 
     def _judge(self, question, perspectives, ctx, challenge=None) -> SkillResponse:
-        return self._ask(self.review_instruction or _JUDGE_SYSTEM, question, perspectives, ctx,
+        return self._ask((self.review_instruction or _JUDGE_SYSTEM) + decisions.FORMAT,
+                         question, perspectives, ctx,
                          max_tokens=self.plan.synthesis if self.plan else 1500, challenge=challenge)
 
     def decide_single(self, question: str) -> "CouncilResult":
@@ -255,6 +257,7 @@ class CouncilResult:
             "perspectives": {name: asdict(r) for name, r in self.perspectives.items()},
             "challenge": asdict(self.challenge) if self.challenge else None,
             "decision": asdict(self.decision),
+            "decision_card": decisions.parse(self.decision.text),
             "failures": self.failures,
             "routing_fallback": self.routing_fallback,
             "usage": {

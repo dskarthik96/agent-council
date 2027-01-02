@@ -16,16 +16,17 @@ from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.styles import Style
 from rich.cells import cell_len, chop_cells
 
-from agent_council import developer
+from agent_council import decision, developer
 from agent_council.ui import guided
 from agent_council.profiles import PROFILES
 
 PROFILES_MENU = (*PROFILES, "adaptive")
-SOURCES = ("sample", "staged", "tracked", "plan")
+SOURCES = ("sample", "staged", "tracked", "plan", "sample")
 MENU = ("Try a migration plan    · fictional, no keys",
         "Staged Git changes      · index only",
         "Tracked Git changes     · against HEAD",
-        "Open a plan file        · UTF-8 text")
+        "Open a plan file        · UTF-8 text",
+        "Try payment retries     · fictional, no keys")
 STYLE = Style.from_dict({
     "title": "bold bg:#153347 #87e5f2", "accent": "bold #57dcca",
     "notice": "bold #ffca78", "keys": "bg:#203347 #ffffff",
@@ -76,6 +77,7 @@ class Session:
         self.config = config
         self.page = "home"
         self.pick = self.scroll = 0
+        self.view = "decision"
         self.req = guided.Request(config=config)
         self.snapshot = self.data = None
         self.notice = self.field = self.value = ""
@@ -123,6 +125,7 @@ class Session:
                 self.snapshot, self.notice = None, value
             else:
                 self.data = value
+                self.view = "decision" if value.get("decision_card") else "full"
                 self.goto("findings")
 
     def edit(self, field):
@@ -149,7 +152,7 @@ class Session:
                 self.notice = "Enter a line number from this review."
         elif field == "export" and value:
             try:
-                guided.export(value, self.data)
+                guided.export(value, self.data, self.view)
                 self.notice = "Markdown saved."
             except Exception as exc:
                 self.notice = friendly(exc)
@@ -207,10 +210,11 @@ class Session:
         elif self.page == "home":
             if key in ("up", "backtab", "down", "tab"):
                 self.pick = (self.pick + (-1 if key in ("up", "backtab") else 1)) % len(MENU)
-            elif key == "enter" or key in ("1", "2", "3", "4"):
+            elif key == "enter" or key in ("1", "2", "3", "4", "5"):
                 if key != "enter":
                     self.pick = int(key) - 1
-                self.req = guided.Request(source=SOURCES[self.pick], config=self.config)
+                self.req = guided.Request(source=SOURCES[self.pick], config=self.config,
+                                          payment=self.pick == 4)
                 if self.req.source == "plan":
                     self.edit("path")
                 else:
@@ -240,7 +244,10 @@ class Session:
             elif key == "S":
                 self.start()
         elif self.page == "findings":
-            if key == "j":
+            if key == "v" and self.data.get("decision_card"):
+                self.view = decision.VIEWS[(decision.VIEWS.index(self.view) + 1) % len(decision.VIEWS)]
+                self.scroll, self.notice = 0, ""
+            elif key == "j":
                 self.edit("line")
             elif key == "e":
                 self.edit("export")
@@ -254,7 +261,7 @@ class Session:
                        "F narrows to one path. L sets a local Ollama model. R reloads.")
             yield "", ("C checks recipients. Enter backs out. Only uppercase S approves. "
                        "Ctrl+C cancels future requests. Sent requests may still cost money.")
-            yield "", "J opens a reviewed line. E writes Markdown to a new file. Press ? to return."
+            yield "", "V cycles decision, tree, handoff and full views. J opens a line. E exports this view."
             return
         if self.page == "home":
             yield "accent", "What would you like to review?"
@@ -275,8 +282,8 @@ class Session:
             yield "notice", "Review unavailable · adjust settings or return to sources."
             return
         if self.page == "findings":
-            yield "accent", "Review findings"
-            yield "", guided.report(self.data).replace("# Council review", "Council review", 1)
+            yield "accent", "Review findings  /  " + self.view.upper()
+            yield "", guided.report(self.data, self.view, markdown=False).removeprefix("Council review\n\n")
             yield "dim", "Matched citations confirm locations only. Verify the advice yourself."
             return
         if self.page != "evidence":
@@ -328,8 +335,11 @@ class Session:
         if self.page == "confirm":
             action = "Simulate" if self.req.source == "sample" else "SEND"
             return f"Enter Back (default)    Shift+S {action}    ↑↓ Inspect"
-        return {"home": "↑↓ Select   Enter Open   1–4 Quick select   ? Help   q Quit",
-                "running": "Ctrl+C Cancel", "findings": "j Jump to line   e Export Markdown   Esc Preview   q Quit",
+        if self.page == "findings":
+            switch = "v Next view  " if self.data.get("decision_card") else ""
+            return switch + "j Line   e Export view   Esc Preview   q Quit"
+        return {"home": "↑↓ Select   Enter Open   1–5 Quick select   ? Help   q Quit",
+                "running": "Ctrl+C Cancel",
                 "evidence": "↑↓ Scroll   Esc Findings"}[self.page]
 
 

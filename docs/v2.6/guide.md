@@ -13,6 +13,10 @@ The optional prompt_toolkit dependency handles input, resize and screen restorat
 
 Press **1** for the fictional database migration. Look at L3. Rolling the application back might leave new orders behind. Use **p** to compare output limits, **c** to inspect the confirmation and **Shift+S** to simulate the result. Press **j**, type **3** and press Enter to see the original line. The answer is fixed regardless of your chosen profile. No files or models are needed for the sample. Exporting creates a file only when requested.
 
+## Turn a decision into a task
+
+Choose **5** for the [payment retry walkthrough](../payment-retries.md). Simulate with **c** and **Shift+S**. Read the decision, press **v** once for the test and its two possible outcomes, then again for an implementation checklist. Press **e** to save that checklist to a new Markdown file. Use **v** again for the full report with evidence and usage when available. Switching views makes no additional calls. If the model did not supply a complete decision card, the original full response remains available.
+
 ## Review a real change
 
 Start in your project folder. Use `agent-council --config /path/to/config.yaml tui` for a specific configuration. Choose **2** for staged changes, **3** for tracked changes against HEAD, or **4** for a plan file. Enter a plain path without shell quotes. Multiple files can be scoped to a directory. Use the standard CLI for multiple separate paths or stdin.
@@ -28,7 +32,7 @@ Start in your project folder. Use `agent-council --config /path/to/config.yaml t
 | Enter or Esc on confirmation | Return to preview |
 | Shift+S on confirmation | Send the real review or simulate the sample |
 | Ctrl+C during a run | Stop future calls. Requests already dispatched can finish and may be billed |
-| j / e in findings | Inspect an original line / save Markdown to a new filename |
+| v / j / e in findings | Change view / inspect an original line / save the current view as Markdown |
 | ? / Esc / q | Help / back / quit outside a text field |
 
 Review [input exclusions and limits](../developer-reviews.md) before sharing code. Credential checks are best effort. A block applies even to removed lines. Narrow the path or redact the source and refresh. The UI does not bypass the scanner. No model requests happen during preview. Previewing a configured project loads its configuration and environment. Automatic model discovery is disabled to keep destinations predictable. If enabled in your configuration, select an explicit local model or use a configuration with discovery disabled.

@@ -8,17 +8,12 @@ import shlex
 from threading import Event
 from urllib.parse import urlsplit
 
-from agent_council import developer
+from agent_council import developer, samples
 from agent_council.profiles import Plan, plan_run, stage_stats
 from agent_council.providers import Target, targets
 from agent_council.runtime import DEFAULT_CONFIG, build_leader, load_config, resolve_config
 
-SAMPLE = """Migrate orders to the new database on Friday.
-Verify error rates after switching writes.
-Roll back the application if errors rise."""
-EXAMPLE = """Revise before rollout. Rolling back the application [L3] could leave new orders
-in the new database. Create a test order after switching writes [L2], rehearse
-the rollback and verify that the order can still be read."""
+SAMPLE = samples.MIGRATION
 
 
 @dataclass(frozen=True)
@@ -30,6 +25,7 @@ class Request:
     budget: int | None = None
     local_model: str = ""
     config: Path | None = None
+    payment: bool = False
 
     @property
     def command(self):
@@ -77,7 +73,7 @@ class Snapshot:
 def prepare(req: Request) -> Snapshot:
     """Never probe providers, load history or create state directories here."""
     if req.source == "sample":
-        evidence = developer.filter_source("plan", "sample", SAMPLE)
+        evidence = developer.filter_source("plan", "sample", samples.PAYMENT if req.payment else SAMPLE)
         cfg, root = load_config(DEFAULT_CONFIG), DEFAULT_CONFIG.parent
     else:
         if req.source == "plan" and req.path in ("", "-"):
@@ -144,9 +140,7 @@ class Guard:
 def run_approved(snapshot, stopped, progress):
     req = snapshot.request
     if req.source == "sample":
-        return {"decision": {"text": EXAMPLE}, "input": snapshot.evidence.summary(),
-                "references": snapshot.evidence.references(EXAMPLE), "failures": {},
-                "challenge": None, "stages": [], "sample": True}
+        return samples.result(req.payment)
     if stopped.is_set():
         raise Cancelled()
     if prepare(req) != snapshot:
@@ -168,16 +162,9 @@ def run_approved(snapshot, stopped, progress):
     return data
 
 
-def report(data):
-    parts = []
-    if data.get("sample"):
-        parts.append("OFFLINE SAMPLE · fictional result · zero calls")
-    if data["failures"] or data.get("routing_fallback"):
-        parts.append("PARTIAL REVIEW · check failed stages or routing fallback")
-    parts.append(developer.render(data, markdown=True))
-    if data["challenge"]:
-        parts += ["## Challenge", data["challenge"]["text"]]
-    if data["stages"]:
+def report(data, view="full", markdown=True):
+    parts = [developer.render(data, markdown=markdown, view=view)]
+    if view == "full" and data["stages"]:
         costs = [row["estimated_usd"] for row in data["stages"]]
         complete = None not in costs and not data["failures"] and not data.get("routing_fallback")
         cost = f"USD {sum(costs):.6f}" if complete else "unknown"
@@ -188,6 +175,6 @@ def report(data):
     return "\n\n".join(parts)
 
 
-def export(path, data):
+def export(path, data, view="full"):
     with Path(path).expanduser().open("x", encoding="utf-8") as stream:
-        stream.write(report(data) + "\n")
+        stream.write(report(data, view) + "\n")

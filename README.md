@@ -6,7 +6,7 @@
 
 **Get a second opinion before you commit to a plan, a code change, or a decision.** Agent Council is a Python CLI that lets you inspect the input, compare independent reviews, and record what would make you change course.
 
-[Install](#install) · [Quick start](#quick-start) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
+[Install](#install) · [Quick start](#quick-start) · [Payment retry example](#could-a-retry-charge-a-customer-twice) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
 
 ## Why Agent Council exists
 
@@ -93,6 +93,31 @@ agent-council tui
 Press **1** to explore the offline migration sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited rollback line. The sample needs no account and sends nothing.
 
 For your own changes, choose staged or tracked Git changes or a plan file. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
+
+### Could a retry charge a customer twice?
+
+Imagine your coding assistant has added automatic retries to checkout. Before you open a pull request, review the [rollout plan](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/payment-retries.md). If the gateway charged the card but its response got lost, retrying could charge the customer again. A higher checkout completion rate would hide that problem.
+
+Try the **v2.6 offline example** from the development install above. No keys or payment gateway required.
+
+```sh
+agent-council demo --payment-retries --json > payment-review.json
+agent-council decision payment-review.json
+agent-council decision payment-review.json --view tree
+agent-council decision payment-review.json --view handoff --markdown > payment-tasks.md
+```
+
+**Decision** — Hold the rollout until a sandbox test proves that retries preserve one charge per payment attempt. Verify which key the gateway uses to identify retries.
+
+```text
+Drop the response after a successful charge. Retry twice.
+├─ One charge and one paid order → Consider a monitored 5% pilot.
+└─ Duplicate or uncertain result → Disable retries and reconcile.
+```
+
+Open `payment-tasks.md` with your coding assistant to turn the finding into an implementation task and regression test. Review the resulting patch with `agent-council review --staged --show-input`. The demo proposes a test. Your team runs it and verifies the outcome.
+
+Prefer the terminal UI? Choose **5**, press **c**, then **Shift+S** to simulate. Press **v** to cycle through decision, tree, handoff and full report. Press **e** to export the current view. [Follow the complete walkthrough](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/payment-retries.md) · [See the generated handoff](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/payment-handoff.md)
 
 ## Choose a workflow
 

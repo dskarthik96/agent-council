@@ -2,6 +2,8 @@
 
 ## 2.6.0 — Unreleased
 
+- Explore the [payment retry example](docs/payment-retries.md) offline. Read the recommendation, inspect a conditional decision tree or export a checklist for implementation. Reopen saved JSON with `agent-council decision` without another model call.
+
 - Try guided Git and plan reviews with the optional `tui` extra. Inspect filtered input, model destinations and budgets before explicitly approving a run.
 - Explore a fictional migration offline, inspect citations, cancel pending requests and export Markdown to a new file. See the [terminal guide](docs/v2.6/guide.md).
 

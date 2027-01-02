@@ -15,6 +15,12 @@ The [terminal guide](guide.md) covers the development implementation. The screen
 - [#32 Findings](https://github.com/dskarthik96/agent-council-cli/issues/32)
 - [#33 Validation](https://github.com/dskarthik96/agent-council-cli/issues/33)
 
+## Decision output pilot
+
+Use the [payment retry exercise](../payment-retries.md) to check whether people need a summary, a conditional decision or implementation guidance. The first screen prioritizes the recommendation. A one-check tree makes uncertainty explicit. The handoff turns the same review into acceptance criteria. Neither implies that a test has run.
+
+Ask each tester to decide whether to roll out, explain which result would reverse that choice and prepare a task another developer could verify. Rotate the starting view. Record which views people use unaided, whether they distinguish assumptions from observed results, and whether the exported checklist is usable without rewriting. Compare with the full response before deciding whether to change the default. Treat this preference as an open question for #33.
+
 ## Try the concept
 
 From the repository root, run `python3 docs/v2.6/terminal-preview.py` with Python 3.10+. Type a letter and press Enter. Try **p** for a different budget, **c** to inspect the proposed request, **b** to back out, then **c** and **r** to simulate approval. Use **s** for the staged patch and **q** to quit. This standalone script uses only fixtures. It reads no project files, starts no clients and incurs no charges. The proposed CLI command is not installed by v2.5.

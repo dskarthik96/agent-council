@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from agent_council import decision
 from pathlib import Path
 import re
 import subprocess
@@ -176,11 +177,18 @@ def review_result(review, evidence):
     return result
 
 
-def render(result, markdown=False):
+def render(result, markdown=False, view="full"):
     title = f"Single review via {result['client']}" if "client" in result else "Council review"
-    lines = [("# " if markdown else "") + title, result["decision"]["text"]]
+    lines = [("# " if markdown else "") + title]
+    if result.get("sample"):
+        lines.append("OFFLINE SAMPLE · fictional result · zero calls")
+    if result["failures"] or result.get("routing_fallback"):
+        lines.append("PARTIAL REVIEW · check failed stages or routing fallback")
+    lines.append(decision.render(result, view, markdown))
+    if view == "full" and result.get("challenge"):
+        lines.extend(["## Challenge" if markdown else "Challenge", result["challenge"]["text"]])
     refs = result["references"]
-    if refs["matched"]:
+    if refs["matched"] and view in ("full", "handoff"):
         lines.append("Evidence from the supplied input")
         lines.extend(f"  [{key}] {value}" for key, value in refs["matched"].items())
     if refs["unknown"]:

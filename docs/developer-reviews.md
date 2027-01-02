@@ -15,6 +15,10 @@ printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-i
 
 The last example flags a missing rollback keyword. The check is a reminder to consider recovery. It cannot establish whether the plan is safe.
 
+## From a review to a regression test
+
+The [payment retry walkthrough](payment-retries.md) follows a proposed checkout change through a plan review, a decision tree and a coding task. In v2.6, save a live Council result with `--json`, then use `agent-council decision review.json --view handoff --markdown` to create the checklist offline. A preview contains no recommendation.
+
 ## Reading the preview
 
 With the bundled configuration, the stdin example above selects the executor and critic. A standard lean review allows three model calls and up to 1,100 generated tokens. The preview itself uses zero model calls. Add `--json` to inspect `checks`, `excluded` and `max_output_tokens` from a script.

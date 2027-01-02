@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from agent_council import decision
 from pathlib import Path
 
 FIELDS = ("decision", "options", "constraints", "success_criteria")
@@ -44,7 +45,7 @@ def review_prompt(brief: dict) -> str:
     )
 
 
-def render_markdown(result: dict, *, brief: dict | None = None) -> str:
+def render_markdown(result: dict, *, brief: dict | None = None, view="full") -> str:
     lines = ["# Decision record", ""]
     if result.get("demo"):
         lines.extend(["*Offline example using fictional responses.*", ""])
@@ -54,8 +55,10 @@ def render_markdown(result: dict, *, brief: dict | None = None) -> str:
                             ("Success criteria", "success_criteria")):
             if brief[name]:
                 lines.extend([f"### {title}", "", *(f"- {item}" for item in brief[name]), ""])
-    lines.extend(["## Council recommendation", "", result["decision"]["text"], ""])
-    if result["challenge"]:
+    if result.get("routing_fallback"):
+        lines.extend(["*Routing fallback used. Verify the selected reviewers.*", ""])
+    lines.extend(["## Council recommendation", "", decision.render(result, view, markdown=True), ""])
+    if view == "full" and result["challenge"]:
         lines.extend(["## Challenge", "", result["challenge"]["text"], ""])
     if result["failures"]:
         lines.extend(["## Unavailable stages", "",
