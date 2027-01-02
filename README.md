@@ -108,7 +108,16 @@ In `comparison.json`, open `reviews.single`, `reviews.standard`, and `reviews.de
 
 Read the recommendations before comparing the methods. Did an extra reviewer uncover a risk you could verify, change your choice, or suggest a better test? Compare that benefit with the elapsed time, token usage, and failed stages in the [Workbench results](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md#live-comparison). If the extra reviews repeat the first answer, use the simpler method next time.
 
-The [benchmarking roadmap](https://github.com/dskarthik96/agent-council-cli/issues/14) proposes measuring these trade-offs before automatically choosing how much review a task needs. Today you choose the method and budget yourself.
+### How much review does this need?
+
+In the v2.5 development checkout, try these offline previews from the repository root.
+
+```sh
+python run.py brief examples/migration.json --profile adaptive --dry-run
+python run.py benchmark run examples/*.json --max-tokens 1200
+```
+
+The migration triggers a deep review because it mentions production and rollback. Adaptive routing uses local rules and leaves the existing defaults alone. To test whether it earns the extra cost, [run a blinded benchmark](docs/benchmark.md) and score the answers before looking at the profiles. A benchmark sends data to models only with `--live` and an output directory.
 
 ## Review a plan or patch
 
