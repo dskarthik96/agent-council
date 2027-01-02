@@ -1,9 +1,9 @@
 # Guided terminal reviews
 
-The v2.7.0rc1 development build includes a keyboard interface for the same Git and plan reviews as the CLI. Install from this branch in an active Python 3.10+ virtual environment. The v2.5 package does not include this command.
+The v2.7.0rc1 prerelease includes a keyboard interface for the same Git and plan reviews as the CLI. Install from PyPI in an active Python 3.10+ virtual environment. The v2.5 package does not include this command.
 
 ```sh
-python -m pip install '.[tui]'
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
 agent-council tui
 ```
 
