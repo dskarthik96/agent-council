@@ -4,10 +4,10 @@ The [CLI token profiles](profiles.md) apply to `agent-council run` only. MCP rev
 
 Agent Council can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
 
-For a fresh checkout, follow the [installation guide](../README.md#install). Then install the MCP extra from the checkout:
+Install the MCP extra from PyPI in a [virtual environment](../README.md#install).
 
 ```sh
-python -m pip install '.[mcp]'
+python -m pip install --upgrade 'agent-council-cli[mcp]'
 agent-council-mcp --version
 ```
 
@@ -62,4 +62,4 @@ To enable live reviews, append `--enable-live` to the stdio launch command **aft
 - **The client cannot start the server.** Verify the absolute executable path and run `agent-council-mcp --version` in that environment. If the MCP dependency is missing, reinstall using the `.[mcp]` extra. A server launched directly in a terminal waits for MCP messages on stdin.
 - **Only the demo appears.** Add `--enable-live` to the server arguments and reload the client.
 - **The demo works, but live reviews fail.** Run `agent-council doctor` with the same virtual environment and config. Then test one live CLI call to verify that the provider accepts the key and model. A GUI client may need its own environment configuration if it was launched separately from your shell.
-- **Something still fails.** [Open a GitHub issue](https://github.com/dskarthik96/agent-council/issues/new) with your Council version, client name and version, launch arguments, and a minimal example. Redact API keys and private project context.
+- **Something still fails.** [Open a GitHub issue](https://github.com/dskarthik96/agent-council-cli/issues/new) with your Council version, client name and version, launch arguments, and a minimal example. Redact API keys and private project context.

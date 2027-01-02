@@ -8,7 +8,7 @@ In [PyPI publishing settings](https://pypi.org/manage/account/publishing/), add 
 | --- | --- |
 | PyPI project | `agent-council-cli` |
 | Owner | `dskarthik96` |
-| Repository | `agent-council` |
+| Repository | `agent-council-cli` |
 | Workflow name | `publish.yml` |
 | Environment | `pypi` |
 
@@ -18,7 +18,7 @@ The GitHub environment accepts only tags matching `v*`. The upload job obtains s
 
 1. Update `agent_council/__init__.py` and the changelog. Merge through a checked pull request.
 2. Publish a stable GitHub Release with a matching tag such as `v2.2.1` on a commit reachable from main. A tag push alone does not trigger publication.
-3. Check [Publish to PyPI](https://github.com/dskarthik96/agent-council/actions/workflows/publish.yml). The build job checks the release, package filenames, metadata, CLI and tests. Only the upload job receives OIDC permissions.
+3. Check [Publish to PyPI](https://github.com/dskarthik96/agent-council-cli/actions/workflows/publish.yml). The build job checks the release, package filenames, metadata, CLI and tests. Only the upload job receives OIDC permissions.
 4. Verify both files on [PyPI](https://pypi.org/project/agent-council-cli/) and install the exact version in a clean environment.
 
 If setup fails before upload, rerun the failed job after fixing the publisher. You can also dispatch the workflow against the existing published tag with `gh workflow run publish.yml --ref v2.2.1`. Check PyPI before retrying. Published files cannot be overwritten. Release a new version for corrected artifacts.
