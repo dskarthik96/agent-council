@@ -1,5 +1,7 @@
 # Connect Agent Council to an MCP client
 
+The [CLI token profiles](profiles.md) apply to `agent-council run` only. MCP reviews keep the default routing and limits.
+
 Agent Council can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
 
 For a fresh checkout, follow the [installation guide](../README.md#install). Then install the MCP extra from the checkout:

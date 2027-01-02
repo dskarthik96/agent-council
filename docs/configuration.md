@@ -1,5 +1,7 @@
 # Configuration and privacy
 
+Use [run --dry-run](profiles.md) to preview the output budget offline. It reads local configuration and requires no API key.
+
 The installed CLI reads `~/.agent-council/config.yaml` if it exists, or uses bundled defaults. To customize it, copy [the default config](../agent_council/default-config.yaml) to that location. To use a different config, pass `--config path/to/config.yaml` before the CLI subcommand or as an MCP server launch argument. Relative knowledge and memory paths resolve from the configuration directory. The source launcher also accepts a local `config.yaml`.
 
 The config lists the leader model, enabled specialists, optional Ollama settings, and knowledge and memory paths. Add Markdown notes to the configured knowledge directory when you want Council to consider relevant snippets.

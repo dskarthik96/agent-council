@@ -63,3 +63,7 @@ mcp:
   #   args: [-y, "@modelcontextprotocol/server-brave-search"]
   #   env:
   #     BRAVE_API_KEY: your_key_here
+
+# Optional run --stats rates in USD per million tokens, keyed by exact model ID.
+# See docs/configuration.md for input, output and cache pricing fields.
+pricing_usd_per_million: {}
