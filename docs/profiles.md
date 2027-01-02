@@ -1,6 +1,12 @@
 # Plan a review before spending tokens
 
-See [adaptive selection and paired benchmarks](benchmark.md) for the experimental v2.5 profile.
+## Preview adaptive routing
+
+Run `agent-council run --profile adaptive --dry-run "How should we migrate production orders?"` to see the selected profile, reason and token ceiling. This example selects deep. Selection runs locally before the budget check. If the selected profile needs more tokens than your cap permits, the command stops before calling a model.
+
+Adaptive routing is experimental and opt-in for `run`, `brief`, `review` and `plan`. [Compare it against fixed profiles](benchmark.md) on decisions representative of your work.
+
+## Fixed profiles
 
 Use `agent-council run` to combine a review mode with an output budget. Standard collects independent opinions and synthesizes them. Debate adds a challenge if at least two reviewers respond. The [review and plan commands](developer-reviews.md) default to lean. MCP retains its existing limits.
 

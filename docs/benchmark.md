@@ -4,24 +4,24 @@ Use the same real decisions across profiles. Choose a mix of routine and high-im
 
 ## Preview the experiment
 
-From a v2.5 checkout with dependencies installed, run the following commands.
+Install with `python -m pip install --upgrade agent-council-cli`. If you have your own [decision brief](../README.md#work-through-a-decision), run `agent-council benchmark run brief.json --max-tokens 1200` in its directory. For the four sample briefs below, run from the [v2.5.0 source checkout](https://github.com/dskarthik96/agent-council-cli/tree/v2.5.0).
 
 ```sh
-python run.py benchmark run examples/*.json --max-tokens 1200
-python run.py brief examples/meeting.json --profile adaptive --dry-run
-python run.py plan - --profile adaptive < examples/hosted-trial-evidence.md
+agent-council benchmark run examples/*.json --max-tokens 1200
+agent-council brief examples/meeting.json --profile adaptive --dry-run
+agent-council plan - --profile adaptive < examples/hosted-trial-evidence.md
 ```
 
-The preview validates every brief and shows the selected profile, reason and worst-case calls and output tokens. The cap applies to each profile on each brief. Four briefs at 1,200 tokens allow at most 14,400 generated tokens, potentially fewer after profile limits. Inputs and retries may cost extra. Use the same mode and cap when going live.
+The preview validates every brief and shows the selected profile, reason and worst-case calls and output tokens. The cap applies to each profile on each brief. With the bundled configuration, four briefs at this cap allow up to 56 calls and 14,000 generated tokens in standard mode. Lean already caps output at 1,100 tokens. Inputs and retries may cost extra. Use the same mode and cap when going live.
 
 ## Run and score
 
 Configure [providers and pricing](configuration.md) first. This sends briefs and configured context to models and can incur charges. Choose a new private directory outside the repository.
 
 ```sh
-python run.py benchmark run examples/*.json --max-tokens 1200 --live --output ../trial-01
+agent-council benchmark run examples/*.json --max-tokens 1200 --live --output ../trial-01
 # Edit only the scores in ../trial-01/scorecard.json before continuing.
-python run.py benchmark score ../trial-01
+agent-council benchmark score ../trial-01
 ```
 
 Each brief gets three independent sessions in random profile order. Add `--mode debate` to both preview and live commands to request challenges. Keep stdout and `results.json` away from graders. Give them only `scorecard.json`. It contains shuffled recommendations and briefs with random IDs. Style or model self-identification may still give clues.

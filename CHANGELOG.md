@@ -1,6 +1,6 @@
 # Agent Council releases
 
-## 2.5.0 — Unreleased
+## 2.5.0 — 2027-01-02
 
 - Preview or run matched lean, balanced and deep reviews, then score shuffled recommendations offline.
 - Try experimental `--profile adaptive` on questions, briefs, plans and patches. Existing defaults remain unchanged.
