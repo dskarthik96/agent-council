@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
 from agent_council import __version__, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
 from agent_council.profiles import PROFILES, plan_run, stage_stats
+from agent_council.providers import KEYS, require_access, targets
+from agent_council import developer
+from agent_council.setup_cli import initialize
 from agent_council.runtime import build_leader, resolve_config
 
 
@@ -66,7 +68,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
+    commands = {"init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -76,15 +78,36 @@ def main(argv=None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--config", type=Path)
     subs = parser.add_subparsers(dest="command")
-    for command in ("run", "demo", "brief"):
-        sub = subs.add_parser(command)
+    setup = subs.add_parser("init", help="Create a config without storing credentials.")
+    setup.add_argument("--provider", choices=KEYS)
+    setup.add_argument("--model")
+    setup.add_argument("--base-url")
+    descriptions = {"review": "Check a Git diff or a patch from stdin (offline by default).",
+                        "plan": "Check an implementation plan (offline by default).",
+                        "run": "Ask the council a question.", "demo": "Try a fixture review offline.",
+                        "brief": "Review a structured decision brief."}
+    for command in descriptions:
+        sub = subs.add_parser(command, help=descriptions[command])
         output = sub.add_mutually_exclusive_group()
         output.add_argument("--json", action="store_true")
         output.add_argument("--markdown", action="store_true")
         sub.add_argument("--mode", choices=("standard", "debate"), default="standard")
-        if command == "run":
-            sub.add_argument("question", nargs="+")
-            sub.add_argument("--profile", choices=PROFILES, default="balanced")
+        if command in ("run", "review", "plan"):
+            if command == "run":
+                sub.add_argument("question", nargs="+")
+            else:
+                run_type = sub.add_mutually_exclusive_group()
+                run_type.add_argument("--live", action="store_true", help="Send reviewed input to configured models.")
+                run_type.add_argument("--local", action="store_true", help="Review using only local Ollama.")
+                sub.add_argument("--show-input", action="store_true", help="Include numbered input in preview.")
+                if command == "plan":
+                    sub.add_argument("file", help="Plan file or - for stdin.")
+                else:
+                    sub.add_argument("paths", nargs="*", help="Limit the diff to these files or directories.")
+                    source = sub.add_mutually_exclusive_group()
+                    source.add_argument("--staged", action="store_true")
+                    source.add_argument("--stdin", action="store_true", help="Read a UTF-8 patch from stdin.")
+            sub.add_argument("--profile", choices=PROFILES, default="balanced" if command == "run" else "lean")
             sub.add_argument("--max-tokens", type=int, help="Cap generated tokens across all review calls.")
             sub.add_argument("--dry-run", action="store_true", help="Preview output limits offline.")
             sub.add_argument("--stats", action="store_true", help="Write per-stage usage and timing to stderr.")
@@ -111,6 +134,9 @@ def main(argv=None) -> int:
         return 0
 
     try:
+        if opts.command == "init":
+            initialize(opts)
+            return 0
         if opts.command == "workbench":
             result = workbench.execute(opts)
             if isinstance(result, str):
@@ -130,19 +156,29 @@ def main(argv=None) -> int:
 
             agents = cfg.get("agents", {})
             configured = bool(agents) and all(a.get("skill", n) in REGISTRY for n, a in agents.items())
-            credentials = bool(os.getenv("ANTHROPIC_API_KEY"))
+            leader_target, _, _ = targets(cfg)
             print(f"Config: {config_path}")
             print(f"Specialists: {', '.join(agents) or 'none'}")
-            leader_model = cfg.get("leader", {}).get("model", "claude-sonnet-4-6")
-            valid_leader = leader_model.startswith("claude-")
-            print(f"Anthropic key: {'set' if credentials else 'missing'}")
-            print("Doctor checks local configuration. Try a live run to verify provider access.")
-            return 0 if configured and credentials and valid_leader else 1
-        plan = None
-        if opts.command == "run":
-            plan = plan_run(cfg.get("agents", {}), " ".join(opts.question),
+            print(f"Leader: {leader_target.provider} / {leader_target.model}")
+            require_access(cfg)
+            print("Configuration checked. Model availability has not been tested.")
+            return 0 if configured else 1
+        plan = evidence = None
+        if opts.command in ("run", "review", "plan"):
+            if opts.command == "run":
+                question = " ".join(opts.question)
+            else:
+                evidence, question = developer.review_input(opts)
+                if opts.local:
+                    cfg = developer.local_config(cfg, opts.dry_run)
+                if opts.show_input and (opts.live or opts.local) and not opts.dry_run:
+                    raise ValueError("Use --show-input with an offline preview.")
+            plan = plan_run(cfg.get("agents", {}), question,
                             opts.profile, opts.mode, opts.max_tokens)
-            if opts.dry_run:
+            if opts.dry_run or (evidence and not (opts.live or opts.local)):
+                if evidence:
+                    print(developer.preview_review(cfg, plan, evidence, opts))
+                    return 0
                 preview = plan.preview()
                 if opts.json:
                     print(json.dumps(preview))
@@ -152,21 +188,32 @@ def main(argv=None) -> int:
                             value = ", ".join(value) or "chosen at runtime"
                         print(f"- {key}: {value}")
                 return 0
-        needs_live = opts.command in (None, "run", "brief", "interactive")
-        if needs_live and not os.getenv("ANTHROPIC_API_KEY"):
-            raise ValueError("Set ANTHROPIC_API_KEY for live runs. Try agent-council demo without credentials.")
+        if opts.command in (None, "run", "review", "plan", "brief", "interactive"):
+            require_access(cfg, selected=plan.selected if plan else ())
 
         leader, store, shared = build_leader(cfg, root)
-        if opts.command in ("run", "brief"):
+        if opts.command in ("run", "brief", "review", "plan"):
             leader.plan = plan
-            question = review_prompt(brief) if brief is not None else " ".join(opts.question)
-            if opts.json or opts.markdown or brief is not None:
+            if brief is not None:
+                question = review_prompt(brief)
+            if evidence:
+                leader.review_instruction = developer.INSTRUCTION
+                for skill in leader.skills.values():
+                    skill.extra_instructions += "\n" + developer.INSTRUCTION
+            if opts.json or opts.markdown or brief is not None or evidence:
                 review = leader.decide(question, mode=opts.mode)
                 result = review.to_dict()
+                if evidence:
+                    result.pop("question")
+                    result["input"] = {"source": evidence.source, "lines": len(evidence.lines),
+                                       "excluded": evidence.excluded, "checks": evidence.checks}
+                    result["references"] = evidence.references(review.decision.text)
                 if brief is not None:
                     result["brief"] = brief
                 if opts.json:
                     print(json.dumps(result, ensure_ascii=False))
+                elif evidence:
+                    print(developer.render(result, opts.markdown))
                 else:
                     print(render_markdown(result, brief=brief), end="")
             else:

@@ -15,8 +15,9 @@ def detect_ollama() -> list[str]:
     """Returns locally available Ollama model names, or [] if Ollama isn't running."""
     try:
         import httpx
-        r = httpx.get("http://localhost:11434/api/tags", timeout=2.0)
-        return [m["name"] for m in r.json().get("models", [])]
+        r = httpx.get("http://127.0.0.1:11434/api/tags", timeout=2.0, trust_env=False)
+        return [m["name"] for m in r.json().get("models", [])
+                if not m.get("remote_model") and "cloud" not in m["name"].lower()]
     except Exception:
         return []
 

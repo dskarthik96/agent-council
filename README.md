@@ -2,7 +2,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/agent-council-cli.svg)](https://pypi.org/project/agent-council-cli/)
 
-Agent Council is a Python command-line tool for comparing advice from multiple AI agents. See where they disagree, challenge a recommendation and record what would change your mind.
+**Get a second opinion before you merge.** Review a Git diff, challenge an implementation plan or compare technical decisions. See which lines support a finding, what reviewers disagree about and what to test next.
 
 [Release notes](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Architecture](#architecture) · [Connect an MCP client](#use-council-in-another-tool)
 
@@ -16,6 +16,25 @@ agent-council demo --mode debate --markdown
 ```
 
 The demo uses fixed responses and makes no network calls. The installed command is `agent-council`. The PyPI package named `agent-council` belongs to another project.
+
+## Review your own work
+
+From a Git checkout, preview the changes or a plan without an API key. These examples require the 2.3 CLI. Until the release is on PyPI, [install from source](#develop-from-source).
+
+```sh
+agent-council init
+agent-council review --show-input
+agent-council plan PLAN.md
+```
+
+The preview checks the input locally and shows the proposed reviewers and budget. To request model feedback, choose one of the following.
+
+```sh
+agent-council review --staged --local       # Ollama on this computer
+agent-council plan PLAN.md --live --mode debate  # configured providers
+```
+
+`--live` can send your input to external providers. Inspect it first. The [developer review guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) covers stdin, exclusions, line citations and CI.
 
 ## Install
 
@@ -36,7 +55,7 @@ python -m pip install --upgrade "agent-council-cli[mcp]"
 agent-council-mcp --version
 ```
 
-Set `ANTHROPIC_API_KEY` in your environment for live reviews. Use `agent-council doctor` to check local setup. Then try:
+For the default Anthropic setup, set `ANTHROPIC_API_KEY`. See [provider setup](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md) for OpenAI, compatible endpoints and Ollama. Use `agent-council doctor` to check local setup. Then try:
 
 ```sh
 agent-council run --mode debate "Should we build an evaluation tool or pilot a hosted one? We have two engineers and four weeks, and the cases need to be portable."
@@ -121,7 +140,7 @@ agent-council run --profile lean --mode debate --max-tokens 900 --stats --json "
 
 Lean skips the routing call. Deep allows a fourth specialist. These are generated-token ceilings with enough configured reviewers. Actual usage and cost depend on the question, model and responses.
 
-Use `--max-tokens` to lower the ceiling and `--stats` to write usage to stderr. See the [profile guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md) for a worked budget, script examples and minimum limits. These flags apply only to `run`.
+Use `--max-tokens` to lower the ceiling and `--stats` to write usage to stderr. See the [profile guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md) for a worked budget, script examples and minimum limits. These flags apply to `run`, `review` and `plan`.
 
 ## Work through a decision
 
@@ -143,7 +162,7 @@ Frame validates a brief and asks one follow-up if an important field is empty. I
 | Invoke Council in a Claude Code project | Install the CLI and make the bundled [Council skill](https://github.com/dskarthik96/agent-council-cli/blob/main/.claude/skills/council/SKILL.md) available to your project. Then use `/council`. |
 | Make Council discoverable to Codex, Claude Code, or another MCP client | Follow the [local MCP setup guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/mcp.md). The server exposes an offline demo and framing tool, plus opt-in live reviews. |
 
-Live synthesis uses Anthropic. With local models configured, Ollama can handle routing and eligible specialists. Your question and configured project context may be sent to the providers used. Live calls can incur charges. The MCP server starts with live tools disabled. Review the [configuration and privacy guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md) before enabling live calls with private context.
+The leader and specialists can use different providers. Your question and configured project context may be sent to the providers used. Live calls can incur charges. The MCP server starts with live tools disabled. Review the [configuration and privacy guide](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md) before enabling live calls with private context.
 
 ## Develop from source
 

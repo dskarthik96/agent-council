@@ -1,4 +1,4 @@
-import anthropic
+from agent_council.providers import Target
 
 
 class SessionMemory:
@@ -8,13 +8,7 @@ class SessionMemory:
         self.exchanges: list[dict] = []
         self.summary = ""
         self.max_exchanges = max_exchanges
-        self._client: anthropic.Anthropic | None = None
-
-    @property
-    def client(self) -> anthropic.Anthropic:
-        if self._client is None:
-            self._client = anthropic.Anthropic(timeout=45.0, max_retries=0)
-        return self._client
+        self.target = Target("anthropic", "claude-haiku-4-5-20251001")
 
     def add(self, question: str, perspectives: dict, decision: str) -> None:
         self.exchanges.append({
@@ -32,15 +26,9 @@ class SessionMemory:
         history = "\n".join(
             f"Q: {e['q']}\nDecision: {e['decision']}" for e in self.exchanges
         )
-        resp = self.client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=400,
-            messages=[{
-                "role": "user",
-                "content": f"Summarise this decision history in 4 bullet points:\n{history}",
-            }],
-        )
-        self.summary = resp.content[0].text
+        self.summary = self.target.ask(
+            "Summarise this decision history in four bullet points.",
+            [{"role": "user", "content": history}], 400).text
 
     def get_context(self) -> str:
         parts: list[str] = []

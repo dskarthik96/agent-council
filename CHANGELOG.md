@@ -1,5 +1,10 @@
 # Agent Council releases
 
+## 2.3.0 (unreleased)
+
+- Create a provider configuration with `init`. Use Anthropic, OpenAI, compatible endpoints or Ollama for all stages, including session compression.
+- Preview Git patches and implementation plans offline. Opt into model review with `--live` or `--local` and check cited lines against the supplied input.
+
 ## 2.2.2
 
 - Align the GitHub repository, package links and trusted publisher with `agent-council-cli`. Existing CLI commands and configuration paths are unchanged.

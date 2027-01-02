@@ -4,11 +4,11 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 from time import perf_counter
 
 from agent_council.brief import load_brief, normalize_brief, review_prompt
+from agent_council.providers import require_access
 from agent_council.runtime import build_leader, resolve_config
 
 METHODS = ("single", "standard", "debate")
@@ -146,8 +146,7 @@ def execute(args):
             return frame(brief)
 
     cfg, root, _ = resolve_config(args.config)
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise ValueError("Set ANTHROPIC_API_KEY for live Workbench reviews.")
+    require_access(cfg, single=getattr(args, "method", None) == "single")
     if action == "compare":
         outcomes = {}
         for method in METHODS:

@@ -30,7 +30,8 @@ def build_leader(cfg: dict, root: Path):
     if local_cfg.get("enabled"):
         local_models = detect_ollama() or local_cfg.get("available", [])
 
-    # Build skills from config
+    from agent_council.providers import targets
+    leader_target, router, reviewers = targets(cfg, local_models)
     skills = {}
     for name, agent_cfg in cfg.get("agents", {}).items():
         skill_key = agent_cfg.get("skill", name)
@@ -38,13 +39,10 @@ def build_leader(cfg: dict, root: Path):
         if cls is None:
             raise ValueError(f"Unknown specialist skill: {skill_key}")
         skills[name] = cls(
-            model=agent_cfg.get("model") or (
-                local_models[0]
-                if local_models and cls.default_model.startswith("claude-haiku")
-                else None
-            ),
+            model=reviewers[name].model,
             extra_instructions=agent_cfg.get("extra_instructions", ""),
         )
+        skills[name].target = reviewers[name]
 
     project_ctx = cfg.get("project", {}).get("context", "")
     shared = SharedContext(root / cfg["knowledge"]["path"], project_context=project_ctx)
@@ -53,14 +51,17 @@ def build_leader(cfg: dict, root: Path):
         raise ValueError("Enable at least one specialist and set a positive session limit.")
     store = MemoryStore(root / cfg["memory"]["long_term_path"])
 
-    return LeaderAgent(
+    memory.target = router
+    leader = LeaderAgent(
         skills=skills,
         shared_context=shared,
         memory=memory,
         store=store,
-        model=cfg.get("leader", {}).get("model", "claude-sonnet-4-6"),
+        model=leader_target.model,
         local_models=local_models,
-    ), store, shared
+    )
+    leader.target, leader.router = leader_target, router
+    return leader, store, shared
 
 
 def resolve_config(requested: Path | None = None):

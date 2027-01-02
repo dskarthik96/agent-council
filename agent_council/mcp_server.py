@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Literal
@@ -12,6 +11,7 @@ from typing import Any, Literal
 from agent_council import __version__, workbench
 from agent_council.brief import normalize_brief
 from agent_council.demo import QUESTION, build_demo
+from agent_council.providers import require_access
 from agent_council.runtime import build_leader, resolve_config
 
 Mode = Literal["standard", "debate"]
@@ -25,8 +25,7 @@ def review(question: str, mode: Mode, config: Path | None) -> dict[str, Any]:
         raise ValueError("Provide a question between 1 and 12,000 characters.")
 
     cfg, root, _ = resolve_config(config)
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise ValueError("Set ANTHROPIC_API_KEY for live reviews, or call council_demo.")
+    require_access(cfg)
 
     leader, _, _ = build_leader(cfg, root)
     return leader.decide(question, mode=mode).to_dict()
@@ -34,8 +33,7 @@ def review(question: str, mode: Mode, config: Path | None) -> dict[str, Any]:
 
 def review_brief(brief, method, config):
     cfg, root, _ = resolve_config(config)
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise ValueError("Set ANTHROPIC_API_KEY for live reviews, or call council_demo.")
+    require_access(cfg, single=method == "single")
     return workbench.review(brief, method, build_leader(cfg, root)[0])
 
 
@@ -77,7 +75,7 @@ def create_server(*, enable_live: bool = False, config: Path | None = None):
                 raise
             except ValueError as exc:
                 message = str(exc)
-                if not message.startswith(("Set ANTHROPIC_API_KEY", "Provide a question")):
+                if not message.startswith(("Set ANTHROPIC_API_KEY", "Set OPENAI_API_KEY", "Set COUNCIL_API_KEY", "Provide a question")):
                     message = "Invalid Council configuration. Run agent-council doctor."
                 raise ToolError(message) from None
             except Exception as exc:
