@@ -192,3 +192,30 @@ class KeyboardTests(unittest.TestCase):
         with create_pipe_input() as pipe, patch.dict(os.environ, {"NO_COLOR": "1"}):
             pipe.send_text("1pt900\rc\rq")
             self.assertEqual(launch(input=pipe, output=DummyOutput()), 0)
+
+    def test_terminal_resize(self):
+        from agent_council.ui.guided_terminal import launch
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+        from prompt_toolkit.data_structures import Size
+
+        sizes = set()
+
+        class Screen(DummyOutput):
+            def get_size(self):
+                sizes.add(self.width)
+                return Size(rows=12, columns=self.width)
+
+            width = 100
+
+            def flush(self):
+                if self.width in sizes:
+                    if self.width == 100:
+                        self.width = 38
+                        pipe.send_text("1")
+                    else:
+                        pipe.send_text("q")
+
+        with create_pipe_input() as pipe, patch.dict(os.environ, {"NO_COLOR": "1"}):
+            self.assertEqual(launch(input=pipe, output=Screen()), 0)
+        self.assertEqual(sizes, {100, 38})

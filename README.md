@@ -8,6 +8,18 @@
 
 [Install](#install) · [Quick start](#quick-start) · [Payment retry example](#could-a-retry-charge-a-customer-twice) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
 
+## Try the 2.7.0rc1 candidate
+
+The stable PyPI install below provides v2.5.0. To try the combined release in a separate virtual environment, run these commands from the candidate checkout.
+
+```sh
+python -m pip install '.[mcp,tui]'
+agent-council --version
+agent-council review --base main --file-by-file --compact
+```
+
+Run the last command on a branch with commits ahead of main. It previews the review offline. New to Council? Start with [payment retries](#could-a-retry-charge-a-customer-twice). You can also [set up Cursor or Gemini CLI](docs/integrations.md), [configure Gemini or OpenRouter](docs/configuration.md), or [help validate the candidate](docs/v2.7-candidate.md). Live review quality and developer pilot results are still pending.
+
 ## Why Agent Council exists
 
 A plan can sound convincing and still leave out the one thing that matters when it fails. If an AI assistant wrote your rollout plan, asking it to polish the plan again may leave the same assumption unchallenged.
@@ -69,9 +81,9 @@ agent-council demo
 
 Use `agent-council demo --mode debate` to see the challenge, or [turn this review into an implementation checklist](#could-a-retry-charge-a-customer-twice).
 
-## Get your first real review · v2.6 development preview
+## Get your first real review · 2.7.0rc1
 
-Install from the v2.6 checkout with `python -m pip install '.[tui]'` in a Python 3.10+ environment. Then open the project you want to review and run **`agent-council setup`**. It checks client sign-in, local Ollama models and provider key presence, then recommends a preview and one real review command for your Git state. Use `setup --check` to skip the prompts. Neither command sends a patch to a model.
+Install from the v2.7.0rc1 checkout with `python -m pip install '.[tui]'` in a Python 3.10+ environment. Then open the project you want to review and run **`agent-council setup`**. It checks client sign-in, local Ollama models and provider key presence, then recommends a preview and one real review command for your Git state. Use `setup --check` to skip the prompts. Neither command sends a patch to a model.
 
 For a committed feature branch with a signed-in Codex CLI, start here. Replace `main` with your actual base, such as `origin/main`.
 
@@ -87,9 +99,9 @@ agent-council review --base main --via codex
 
 Use `--via claude-code` for Claude Code. For a multi-reviewer Council use `--local` with Ollama or `--live` with configured providers instead. Check [Git scope and budget controls](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) before sharing private changes.
 
-## Guided terminal review · v2.6 development preview
+## Guided terminal review · 2.7.0rc1
 
-From the v2.6 source checkout in an active Python 3.10+ environment, run
+From the v2.7.0rc1 source checkout in an active Python 3.10+ environment, run
 
 ```sh
 python -m pip install '.[tui]'
@@ -104,7 +116,7 @@ Choose **5** for a committed branch or **6** for a commit. Press **b** to pick a
 
 Imagine your coding assistant has added automatic retries to checkout. Before you open a pull request, review the [rollout plan](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/payment-retries.md). If the gateway charged the card but its response got lost, retrying could charge the customer again. A higher checkout completion rate would hide that problem.
 
-Try the **v2.6 offline example** from the development install above. No keys or payment gateway required.
+Try the **v2.7.0rc1 offline example** from the development install above. No keys or payment gateway required.
 
 ```sh
 agent-council demo --json > payment-review.json

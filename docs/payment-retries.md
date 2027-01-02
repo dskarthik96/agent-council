@@ -6,7 +6,7 @@ A checkout developer is adding two retries after gateway timeouts. The [six-line
 
 ## Try the entire loop offline
 
-Use the v2.6 checkout with Python 3.10 or newer. Install with `python -m pip install '.[tui]'` in an active virtual environment. Choose new filenames for shell redirections. The example needs no credentials.
+Use the v2.7.0rc1 checkout with Python 3.10 or newer. Install with `python -m pip install '.[tui]'` in an active virtual environment. Choose new filenames for shell redirections. The example needs no credentials.
 
 ```sh
 agent-council demo --json > payment-review.json

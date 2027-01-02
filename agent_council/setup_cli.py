@@ -101,7 +101,7 @@ def wizard(opts):
     method = method or ("local" if models else "configured" if configured else None)
     if not opts.check and sys.stdin.isatty() and sys.stdout.isatty():
         print("Single reviewer: codex / claude-code")
-        print("Council: local / configured    Create a new configuration: anthropic / openai / compatible / ollama")
+        print("Council: local / configured    Create a new configuration: anthropic / openai / gemini / openrouter / compatible / ollama")
         try:
             choice = input(f"Review method [{method or 'quit'}]: ").strip().lower() or method
         except (EOFError, KeyboardInterrupt):
@@ -110,7 +110,8 @@ def wizard(opts):
             return 0
         if choice in KEYS:
             url = input("Compatible base URL: ").strip() if choice == "compatible" else None
-            model = input("Model name (blank for provider default): ").strip()
+            model = input("Model ID: " if choice in ("gemini", "openrouter", "compatible")
+                          else "Model name (blank for provider default): ").strip()
             initialize(Namespace(provider=choice, base_url=url, model=model, config=opts.config, guided=True))
             method = "configured"
         elif choice in (*statuses, "local", "configured"):

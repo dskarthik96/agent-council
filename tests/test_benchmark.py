@@ -63,6 +63,10 @@ class BenchmarkTests(TestCase):
                 card["scores"] = dict.fromkeys(card["scores"], 2 if card["id"] == lean["id"] else 1)
             file.write_text(json.dumps(cards))
             summary = self.invoke("benchmark", "score", str(path))
+            pairs = self.invoke("benchmark", "score", str(path), "--compare")["adaptive_vs_fixed"]
+            self.assertEqual(pairs["lean"]["ties"], 1)
+            self.assertEqual(pairs["deep"]["wins"], 1)
+            self.assertIsNone(pairs["deep"]["estimated_usd_delta"])
             self.assertEqual(summary["adaptive"], summary["lean"])
             self.assertEqual(summary["adaptive"]["mean_quality_out_of_8"], 8)
             self.assertIn("new benchmark", self.invoke(*args, expected=1))
@@ -77,5 +81,7 @@ class BenchmarkTests(TestCase):
             self.assertNotIn("private", str(data))
             self.assertEqual(build.call_count, 3)
             summary = self.invoke("benchmark", "score", path)
+            pairs = self.invoke("benchmark", "score", path, "--compare")["adaptive_vs_fixed"]
+            self.assertEqual(pairs["lean"]["excluded"], 1)
             self.assertEqual(summary["adaptive"]["failed"], 1)
             self.assertIsNone(summary["lean"]["mean_quality_out_of_8"])

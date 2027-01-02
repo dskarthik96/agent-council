@@ -1,0 +1,35 @@
+# Copy into .github/workflows after 2.7.0 is published.
+name: Council offline preview
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install agent-council-cli==2.7.0
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Count reviewable files and show the budget
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AGENT_COUNCIL_HOME: ${{ runner.temp }}/council
+        run: |
+          agent-council review --base "$BASE" --file-by-file --dry-run --compact > "$RUNNER_TEMP/preview.json"
+          python -I - "$RUNNER_TEMP/preview.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as stream:
+              data = json.load(stream)
+          assert data["offline"]
+          print("Offline preview only. Safety has not been assessed.")
+          print(len(data["files"]), "files,", len(data["skipped"]), "skipped,",
+                data["sensitive_excluded"], "sensitive exclusions,",
+                data["max_output_tokens"], "maximum output tokens.")
+          PY

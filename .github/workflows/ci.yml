@@ -40,3 +40,9 @@ jobs:
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_mcp.py -v
           agent-council workbench frame "$GITHUB_WORKSPACE/examples/build-or-buy.json" > framed.json
           python -c 'import json; data = json.load(open("framed.json")); assert data["follow_up"] is None and len(data["brief"]["options"]) == 2'
+          agent-council integrate cursor --project council-project --mcp
+          agent-council integrate gemini-cli --project council-project --mcp
+          test -s council-project/.cursor/mcp.json
+          test -s council-project/.gemini/settings.json
+          printf '+example\n' | agent-council review --stdin --compact > compact.json
+          python -c 'import json; data = json.load(open("compact.json")); assert data["offline"] and data["schema"] == "council.compact.v1"'

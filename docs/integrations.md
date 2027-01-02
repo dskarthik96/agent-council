@@ -1,8 +1,8 @@
-# Codex and Claude Code
+# Coding client integrations
 
 Choose the direction first. Install a skill when you work inside a coding client. Use `--via` when you work at the terminal and want a second opinion from a signed-in CLI. MCP is optional.
 
-## Diagnose the first review in v2.6
+## Diagnose the first review in v2.7.0rc1
 
 Run `agent-council setup` to choose a single client, a local Council or provider configuration. `setup --check` skips prompts. It checks installed clients using their login status commands, lists local Ollama availability and checks for API key presence without printing credentials. Client status checks can access client state. No project text is submitted for review. A new provider configuration uses the same no-overwrite behavior as `init`.
 
@@ -81,3 +81,20 @@ The first command contacts neither client. The next two send filtered, numbered 
 - If a specific endpoint or privacy boundary is required, use a verified [Council provider configuration](configuration.md) or local Ollama instead. Avoid sending confidential material until you understand the client setup.
 
 JSON output identifies `kind` as `single_cli_review` and names the client. Check `references.matched` and `references.unknown`. The line match verifies that an excerpt exists. It cannot validate the reviewer's conclusion. The client controls generation, so Council debate, non-lean profiles, `--max-tokens` and `--stats` are rejected on this path.
+
+## Cursor and Gemini CLI in 2.7.0rc1
+
+Install from the candidate checkout with `python -m pip install '.[mcp]'`. In your target project, preview the client you use, then repeat without `--dry-run` to install.
+
+```sh
+agent-council integrate cursor --mcp --dry-run
+agent-council integrate gemini-cli --mcp --dry-run
+```
+
+[Cursor](https://cursor.com/docs/context/mcp) uses .cursor/skills/council/SKILL.md and .cursor/mcp.json. [Gemini CLI](https://geminicli.com/docs/cli/skills/) uses .gemini/skills/council/SKILL.md and [.gemini/settings.json](https://geminicli.com/docs/tools/mcp-server/). Omit `--mcp` for the skill alone. Restart your client, confirm project trust and ask it to use the council skill to preview staged changes. MCP defaults to offline tools. Review existing server settings before explicitly enabling live access. Direct `--via` reviews remain limited to Codex and Claude Code.
+
+## Compact output in pipelines
+
+Pipe a patch into `agent-council review --stdin --compact` or run `agent-council review --base main --file-by-file --compact`. Both preview offline. The single JSON document uses schema `council.compact.v1`. Inspect `offline`, budgets, skipped files and exit status. Live results can contain a recommendation, locations and errors. Treat filenames and model text as private. Use full `--json` for saved decision views.
+
+The [GitHub Actions example](../examples/github-actions/council.yml) targets the future stable package. It summarizes counts without provider keys, model calls or PR comments. Wait for 2.7.0 on PyPI before enabling that pin.

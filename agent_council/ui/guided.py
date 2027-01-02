@@ -75,7 +75,7 @@ class Snapshot:
         for stage, target in self.destinations:
             host = {"anthropic": self.endpoint, "ollama": "127.0.0.1:11434",
                     "openai": "api.openai.com"}.get(target.provider)
-            if target.provider == "compatible":
+            if target.url:
                 url = urlsplit(target.url)
                 host = url.hostname + (f":{url.port}" if url.port else "")
             yield f"{stage} · {target.provider} / {target.model} · {host}"

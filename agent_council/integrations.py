@@ -6,12 +6,18 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-CLIENTS = ("codex", "claude-code")
+CLIENTS = ("codex", "claude-code")  # Also support --via for these two.
+PROJECTS = {
+    "codex": (".agents", ".codex/config.toml"),
+    "claude-code": (".claude", ".mcp.json"),
+    "cursor": (".cursor", ".cursor/mcp.json"),
+    "gemini-cli": (".gemini", ".gemini/settings.json"),
+}
 
 
 def register(subs):
-    parser = subs.add_parser("integrate", help="Install a project skill for Codex or Claude Code.")
-    parser.add_argument("client", choices=CLIENTS)
+    parser = subs.add_parser("integrate", help="Install a project review skill and optional MCP server.")
+    parser.add_argument("client", choices=PROJECTS, type=lambda name: "gemini-cli" if name == "gemini" else name)
     parser.add_argument("--project", type=Path, default=Path.cwd(), help="Existing project directory.")
     parser.add_argument("--mcp", action="store_true", help="Also register the project MCP server.")
     parser.add_argument("--enable-live", action="store_true", help="Expose provider tools with --mcp.")
@@ -66,14 +72,15 @@ def mcp_change(client, original, live):
         def unique(items):
             obj = dict(items)
             if len(obj) != len(items):
-                raise ValueError("Duplicate keys in .mcp.json. Resolve them before setup.")
+                raise ValueError("Duplicate keys in MCP configuration. Resolve them before setup.")
             return obj
 
         data = json.loads(original or "{}", object_pairs_hook=unique)
         if not isinstance(data, dict):
-            raise ValueError(".mcp.json must contain an object.")
+            raise ValueError("MCP settings must contain a JSON object.")
         servers = data.setdefault("mcpServers", {})
-        entry["type"] = "stdio"
+        if client == "claude-code":
+            entry["type"] = "stdio"
     if not isinstance(servers, dict):
         raise ValueError("Invalid MCP server table.")
     if "agent-council" in servers:
@@ -94,10 +101,10 @@ def install(opts):
     root = opts.project.resolve()
     if not root.is_dir():
         raise ValueError("Choose an existing project directory.")
-    codex = opts.client == "codex"
-    paths = [Path(".agents" if codex else ".claude") / "skills/council/SKILL.md"]
+    folder, settings = PROJECTS[opts.client]
+    paths = [Path(folder) / "skills/council/SKILL.md"]
     if opts.mcp:
-        paths.append(Path(".codex/config.toml" if codex else ".mcp.json"))
+        paths.append(Path(settings))
     changes = []
     for relative in paths:
         path = root / relative
@@ -138,5 +145,8 @@ def install(opts):
     if opts.mcp:
         print("MCP: " + ("live tools enabled" if opts.enable_live else "offline tools only"))
         print("Install agent-council-cli[mcp] and put agent-council-mcp on the client's PATH.")
-    invocation = "$council" if codex else "/council"
-    print(f"After setup, reopen the project and try {invocation} review staged changes.")
+    invocation = {"codex": "$council", "claude-code": "/council"}.get(opts.client)
+    if invocation:
+        print(f"After setup, reopen the project and try {invocation} review staged changes.")
+    else:
+        print("Reopen the project and ask the client to use the council skill to preview staged changes.")

@@ -15,7 +15,7 @@ printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-i
 
 The last example flags a missing rollback keyword. The check is a reminder to consider recovery. It cannot establish whether the plan is safe.
 
-## Review a committed branch (v2.6)
+## Review a committed branch (v2.7.0rc1)
 
 ```sh
 agent-council setup --check
@@ -37,7 +37,7 @@ Citations still use numbered evidence. For a matched unified-diff hunk line, `lo
 
 ## From a review to a regression test
 
-The [payment retry walkthrough](payment-retries.md) follows a proposed checkout change through a plan review, a decision tree and a coding task. In v2.6, save a live Council result with `--json`, then use `agent-council decision review.json --view handoff --markdown` to create the checklist offline. A preview contains no recommendation.
+The [payment retry walkthrough](payment-retries.md) follows a proposed checkout change through a plan review, a decision tree and a coding task. In v2.7.0rc1, save a live Council result with `--json`, then use `agent-council decision review.json --view handoff --markdown` to create the checklist offline. A preview contains no recommendation.
 
 ## Reading the preview
 

@@ -35,11 +35,11 @@ Replace every null score with **0** for absent or wrong, **1** for relevant but 
 | alternatives | Compares feasible options against an actual constraint |
 | next_step | Proposes a test with a result that would change the decision |
 
-Check failures and rated counts before comparing mean scores out of eight. Partial answers count if graded. Failed trials without answers have no score. Live runs exit 1 on partial or failed reviews and retain available results. Inspect stage models, timings, usage and failure types in `results.json`. Unknown prices and incomplete costs stay null. Reported usage may exclude failed calls. Total latency includes setup. Repeated calls may benefit from caching.
+Check failures and rated counts before comparing mean scores out of eight. Partial answers count if graded. Optionally time how long a grader takes from opening an answer to identifying the confirmed issue. Enter positive `reading_seconds_to_finding` only for confirmed findings. Leave it null otherwise. The per-method median adds measured model latency to reading time and excludes setup. Report the timed count alongside it. Failed trials without answers have no score. Live runs exit 1 on partial or failed reviews and retain available results. Inspect stage models, timings, usage and failure types in `results.json`. Unknown prices and incomplete costs stay null. Reported usage may exclude failed calls. Total latency includes setup. Repeated calls may benefit from caching.
 
 The adaptive row reuses the chosen fixed answer and its measurements for each brief. It adds no calls. Compare it with the cheapest fixed profile that meets your quality needs. Look for specific missed risks before accepting any savings. Repeat with held-out briefs before drawing conclusions.
 
-## Compare one reviewer with Council on code changes (v2.6)
+## Compare one reviewer with Council on code changes (v2.7.0rc1)
 
 Run `agent-council benchmark patches` offline first. Inspect the two built-in patches and the maximum budget. No repository files are used. Both cases implement the same free-shipping rule. A changes the outcome for exactly ten items, B is an equivalent rewrite. The known answers are withheld from the model prompts.
 
@@ -51,7 +51,7 @@ agent-council benchmark patches --live --max-tokens 1200 --output ../patch-trial
 agent-council benchmark score ../patch-trial
 ```
 
-Give graders only the scorecard and this rubric. Set `found` to 1 only for an answer that correctly identifies the ten-item regression in A. Otherwise set it to 0, including for B. Count unsupported findings in `false_positives` for both cases. Failed trials without answers are counted separately from missed findings. Partial answers remain gradable. Report coverage, median latency, misses, false positives and estimated dollars per confirmed finding together. Missing pricing yields null. Inspect individual stages and usage in results.json.
+Give graders only the scorecard and this rubric. Set `found` to 1 only for an answer that correctly identifies the ten-item regression in A. Otherwise set it to 0, including for B. Count unsupported findings in `false_positives` for both cases. Optionally time how long a grader takes from opening an answer to identifying the confirmed issue. Enter positive `reading_seconds_to_finding` only for confirmed findings. Leave it null otherwise. The per-method median adds measured model latency to reading time and excludes setup. Report the timed count alongside it. Failed trials without answers are counted separately from missed findings. Partial answers remain gradable. Report coverage, median latency, misses, false positives and estimated dollars per confirmed finding together. Missing pricing yields null. Inspect individual stages and usage in results.json.
 
 This is a reproducible smoke test with one defect and one control. It cannot establish a general quality advantage. See [the developer trial](v2.6/developer-trial.md) for evidence collected so far.
 
@@ -60,3 +60,7 @@ This is a reproducible smoke test with one defect and one control. It cannot est
 `run`, `brief`, `plan` and `review` accept `--profile adaptive`. The local selector checks the question, normalized JSON brief or filtered artifact text. English risk terms such as migration, credentials or tenant isolation, or more than 4,000 characters, select deep. Comparison terms or more than 240 characters select balanced. Remaining inputs select lean. See [the rules](../agent_council/profiles.py). The chosen profile then uses its normal specialist routing and token limits. A cap below the minimum fails before dispatch.
 
 This heuristic can miss risks or overreact to keywords. It does not learn from ratings. Override it with an explicit fixed profile when needed. No quality or savings advantage has been established.
+
+## Paired comparisons in 2.7.0rc1
+
+After completing the blinded brief scorecard, run `agent-council benchmark score DIRECTORY --compare`. Under `adaptive_vs_fixed`, each comparison reuses the chosen profile on the same brief. Wins and losses refer to quality. Deltas subtract the fixed profile from adaptive, so negative seconds indicate less time. Partial or failed pairs count as excluded. Missing prices produce null cost. Review failure counts alongside quality. For patch trials use ordinary `benchmark score DIRECTORY`. See the [pilot protocol](v2.7-candidate.md) for timing real developer sessions.

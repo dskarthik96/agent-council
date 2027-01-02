@@ -1,5 +1,6 @@
 """Small, fixed correctness trial. Run only with explicit live consent."""
 import json
+from math import isfinite
 from secrets import SystemRandom, token_hex
 
 from agent_council import developer
@@ -62,7 +63,8 @@ def run(opts):
             if answer:
                 row["id"] = token_hex(8)
                 cards.append({"id": row["id"], "case": case["case"], "input": case["input"],
-                              "answer": answer, "found": None, "false_positives": None})
+                              "answer": answer, "found": None, "false_positives": None,
+                              "reading_seconds_to_finding": None})
     SystemRandom().shuffle(cards)
     for name, payload in (("results", data), ("scorecard", cards)):
         with (opts.output / f"{name}.json").open("x", encoding="utf-8") as stream:
@@ -81,6 +83,7 @@ def score(cases, cards):
     for profile in ("single", *PROFILES):
         rows = []
         found = missed = false = 0
+        timings = []
         for case in cases:
             row = next(r for r in case["runs"] if r["profile"] == profile)
             rows.append(row)
@@ -91,6 +94,12 @@ def score(cases, cards):
                     or not 0 <= card["found"] <= case["expected"]
                     or type(card["false_positives"]) is not int or card["false_positives"] < 0):
                 raise ValueError("Score each case with a valid found count and nonnegative false_positives.")
+            seconds = card.get("reading_seconds_to_finding")
+            if seconds is not None:
+                if (not card["found"] or type(seconds) not in (int, float)
+                        or seconds <= 0 or not isfinite(seconds)):
+                    raise ValueError("Only time confirmed findings using positive reading seconds.")
+                timings.append(row["seconds"] + seconds)
             found += card["found"]
             missed += case["expected"] - card["found"]
             false += card["false_positives"]
@@ -101,6 +110,8 @@ def score(cases, cards):
             "rated": sum("id" in r for r in rows),
             "failed": sum(r["status"] == "failed" for r in rows),
             "partial": sum(r["status"] == "partial" for r in rows),
+            "timed_findings": len(timings),
+            "median_seconds_to_finding": median(timings) if timings else None,
             "median_seconds": median(r["seconds"] for r in rows),
             "estimated_usd": cost,
             "usd_per_confirmed_finding": cost / found if cost is not None and found else None,
