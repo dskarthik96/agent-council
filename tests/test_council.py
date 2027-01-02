@@ -8,7 +8,7 @@ class CouncilTest(unittest.TestCase):
         result = build_demo().decide(QUESTION)
         self.assertEqual(result.skills_consulted, ["strategist", "critic"])
         self.assertEqual(list(result.perspectives), result.skills_consulted)
-        self.assertIn("portable evaluation cases", result.decision.text)
+        self.assertIn("duplicate charges", result.decision.text)
 
     def test_invalid_router_output_falls_back(self):
         for raw in ("invalid JSON", "null", '{"skills": null}', '{"skills": ["unknown"]}'):

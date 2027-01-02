@@ -22,17 +22,27 @@ def register(subs):
     run.add_argument("--max-tokens", type=int, help="Generated token cap per fixed profile per brief.")
     run.add_argument("--live", action="store_true")
     run.add_argument("--output", type=Path, help="New directory for live results and scorecard.")
+    patches = actions.add_parser("patches", help="Compare a single reviewer and three profiles on fixed correctness cases.")
+    patches.add_argument("--live", action="store_true")
+    patches.add_argument("--output", type=Path)
+    patches.add_argument("--max-tokens", type=int, help="Generated token cap per method per case.")
     score = actions.add_parser("score", help="Join completed human ratings to the private results.")
     score.add_argument("directory", type=Path)
 
 
-def trial(cfg, root, plan, question, mode):
+def trial(cfg, root, plan, question, mode, *, patch_review=False):
     start = perf_counter()
     row = {"profile": plan.profile, "status": "failed"}
     try:
-        leader, _, _ = build_leader(cfg, root)
+        if patch_review:
+            from agent_council.developer import configure_review
+            leader, _, _ = build_leader(cfg, root, review_only=True)
+            configure_review(leader)
+        else:
+            leader, _, _ = build_leader(cfg, root)
         leader.plan = plan
-        result = leader.decide(question, mode=mode)
+        result = (leader.decide_single(question) if plan.profile == "single"
+                  else leader.decide(question, mode=mode))
         stages = stage_stats(result, leader.timings, cfg.get("pricing_usd_per_million") or {})
         partial = bool(result.failures or result.routing_fallback)
         costs = [stage["estimated_usd"] for stage in stages]
@@ -59,6 +69,7 @@ def run(opts):
         brief = load_brief(path)
         question = review_prompt(brief)
         profile, reason = adaptive_profile(json.dumps(brief, ensure_ascii=False))
+        reason = "Automatic risk estimate: " + reason
         plans = [plan_run(cfg.get("agents", {}), question, name, opts.mode, opts.max_tokens)
                  for name in PROFILES]
         cases.append((brief, question, profile, reason, plans))
@@ -98,8 +109,12 @@ def run(opts):
 
 
 def score(directory):
-    cases = json.loads((directory / "results.json").read_text(encoding="utf-8"))["cases"]
+    report = json.loads((directory / "results.json").read_text(encoding="utf-8"))
+    cases = report["cases"]
     cards = json.loads((directory / "scorecard.json").read_text(encoding="utf-8"))
+    if report.get("kind") == "patch-trial":
+        from agent_council import patch_trial
+        return patch_trial.score(cases, cards)
     ratings = {}
     for card in cards:
         values = card["scores"]
@@ -132,11 +147,14 @@ def score(directory):
 
 
 def execute(opts):
-    if opts.action == "score":
+    if opts.action == "patches":
+        from agent_council import patch_trial
+        data = patch_trial.run(opts)
+    elif opts.action == "score":
         data = score(opts.directory)
     else:
         data = run(opts)
     print(json.dumps(data, indent=2, ensure_ascii=False))
-    if opts.action == "run" and opts.live:
+    if opts.action != "score" and opts.live:
         return int(any(r["status"] != "ok" for c in data["cases"] for r in c["runs"]))
     return 0

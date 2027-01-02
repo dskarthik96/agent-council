@@ -104,16 +104,16 @@ class CouncilUI:
 
     def print_result(self, result: "object") -> None:  # CouncilResult
         self.console.print()
+        self.console.rule("[bold cyan]Leader — Final Decision[/bold cyan]")
+        self.console.print(result.decision.text.strip(), markup=False)
         for name, resp in result.perspectives.items():
             self.console.rule(f"[bold]{name.title()}[/bold]", style="dim")
-            self.console.print(resp.text.strip())
+            self.console.print(resp.text.strip(), markup=False)
         if result.challenge:
             self.console.rule("Challenge")
             self.console.print(result.challenge.text.strip(), markup=False)
         if result.failures:
             self.console.print("Unavailable stages: " + ", ".join(result.failures), markup=False)
-        self.console.rule("[bold cyan]Leader — Final Decision[/bold cyan]")
-        self.console.print(result.decision.text.strip())
         self.console.print()
         self.console.print(
             f"[dim]Total tokens: {result.total_tokens} "

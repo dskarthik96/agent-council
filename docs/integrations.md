@@ -2,6 +2,12 @@
 
 Choose the direction first. Install a skill when you work inside a coding client. Use `--via` when you work at the terminal and want a second opinion from a signed-in CLI. MCP is optional.
 
+## Diagnose the first review in v2.6
+
+Run `agent-council setup` to choose a single client, a local Council or provider configuration. `setup --check` skips prompts. It checks installed clients using their login status commands, lists local Ollama availability and checks for API key presence without printing credentials. Client status checks can access client state. No project text is submitted for review. A new provider configuration uses the same no-overwrite behavior as `init`.
+
+The recommended preview includes `--dry-run`. For a single real review, use the printed command only after checking the input. For a read-only filesystem error, check whether the client can write its own state and temporary directory under the current policy. Keep the reviewed workspace read-only. Sign-in alone does not demonstrate review permissions. Errors are classified locally without printing raw client output. No automatic fallback sends data elsewhere.
+
 ## Install or upgrade
 
 Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.4.0 or newer.

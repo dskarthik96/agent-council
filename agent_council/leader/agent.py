@@ -18,6 +18,7 @@ from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 
+from agent_council import decision as decisions
 from agent_council.skills.base import BaseSkill, SkillResponse
 from agent_council.core.models import pick_model
 from agent_council.providers import Target
@@ -116,13 +117,15 @@ class LeaderAgent:
         return result
 
     def _judge(self, question, perspectives, ctx, challenge=None) -> SkillResponse:
-        return self._ask(self.review_instruction or _JUDGE_SYSTEM, question, perspectives, ctx,
+        return self._ask((self.review_instruction or _JUDGE_SYSTEM) + decisions.FORMAT,
+                         question, perspectives, ctx,
                          max_tokens=self.plan.synthesis if self.plan else 1500, challenge=challenge)
 
     def decide_single(self, question: str) -> "CouncilResult":
         """Run one synthesis call as a same-model comparison baseline."""
-        ctx = self.shared_context.build(query=question, session_summary="")
-        final = self._judge(question, {}, ctx)
+        ctx = "" if self.review_instruction else self.shared_context.build(query=question, session_summary="")
+        self.timings = {}
+        final = self._timed("synthesis", self._judge, question, {}, ctx)
         return CouncilResult(question, [], {}, final, "single", None, {}, None, False)
 
     def _challenge(self, question, perspectives, ctx) -> SkillResponse:
@@ -255,6 +258,7 @@ class CouncilResult:
             "perspectives": {name: asdict(r) for name, r in self.perspectives.items()},
             "challenge": asdict(self.challenge) if self.challenge else None,
             "decision": asdict(self.decision),
+            "decision_card": decisions.parse(self.decision.text),
             "failures": self.failures,
             "routing_fallback": self.routing_fallback,
             "usage": {

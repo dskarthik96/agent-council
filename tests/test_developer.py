@@ -95,6 +95,28 @@ class DeveloperTests(unittest.TestCase):
         self.assertIn("ANTHROPIC_API_KEY", self.invoke("plan", "-", "--live",
                                                       stdin="deploy", error=True))
 
+    def test_password_references_preserve_evidence(self):
+        for prefix in ("+", "-", " "):
+            for value in ('os.environ["DB_PASSWORD"]', "os.getenv('DB_PASSWORD')",
+                          'os.environ.get("DB_PASSWORD")', 'getpass()', 'getpass.getpass("Password: ")'):
+                line = f"{prefix}password = {value}"
+                with self.subTest(line=line):
+                    data = self.invoke("review", "--stdin", "--show-input", "--json", stdin=line)
+                    self.assertEqual(json.loads(data)["input"], "[L1] " + line)
+
+    def test_references_do_not_hide_credentials(self):
+        for line in ('-password = "literal-password"', '+password = "getpass()"',
+                     '+password = os.getenv("DB_PASSWORD", "literal-password")',
+                     '+password = os.environ["DB_PASSWORD"] or "literal-password"',
+                     '+password = getpass()  # secret=literal-password',
+                     '+password = getpass(); password = "literal-password"',
+                     '+password = os.environ["sk-abcdefghijklmnop"]',
+                     '+password = getpass()\n-password = "literal-password"'):
+            with self.subTest(line=line):
+                error = self.invoke("review", "--stdin", "--live", stdin=line, error=True)
+                self.assertIn("credential", error)
+                self.assertNotIn("literal-password", error)
+
     def test_placeholder_and_real_credentials(self):
         self.invoke("review", "--stdin", stdin='+client(api_key="ollama")')
         self.assertIn("credential", self.invoke("review", "--stdin", error=True,

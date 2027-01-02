@@ -1,16 +1,30 @@
 """Run the actual council orchestration with deterministic specialist responses."""
-import json
 from types import SimpleNamespace
 
-from agent_council.brief import render_markdown
+from agent_council import developer
 from agent_council.leader.agent import LeaderAgent
 from agent_council.skills.base import BaseSkill, SkillResponse
 
-QUESTION = "Should a small team build or buy its first LLM evaluation tool?"
+PAYMENT = """Goal: recover checkout orders when the payment gateway times out.
+Deploy the change to 5% of checkout traffic on Monday.
+If a charge times out, retry it twice with a new request ID each time.
+Mark the order paid when any request succeeds.
+Verify that checkout completion improves after one hour.
+Roll back if the checkout error rate increases."""
+PAYMENT_RESULT = """Decision: Hold the 5% rollout until retries are safe against duplicate charges.
+Evidence: A timeout [L3] can hide a successful charge. Completion rate [L5] would miss duplicates.
+Objection: A new request ID is fine if the gateway deduplicates by a separate stable key. Verify that contract.
+Change: Persist one idempotency key per payment attempt, reuse it for retries and reconcile unknown outcomes.
+Test: In a sandbox, drop the response after a successful charge and retry twice. Expect one charge and one paid order.
+Pass: Pilot at 5% with duplicate-charge monitoring and a stop condition.
+Fail: Keep automatic retries disabled and reconcile ambiguous payments before retrying."""
+
+
+QUESTION = PAYMENT
 ROUTE = '{"skills": ["strategist", "critic"]}'
 PERSPECTIVES = {
-    "strategist": "Start with a hosted trial to learn which evaluations matter.",
-    "critic": "Keep test cases portable so switching vendors stays practical.",
+    "strategist": "Limit exposure to the proposed 5% pilot and monitor duplicate charges.",
+    "critic": "A timeout can hide a successful charge. Verify gateway deduplication.",
 }
 
 
@@ -28,11 +42,11 @@ class DemoCouncil(LeaderAgent):
         return self._parse_route(ROUTE)
 
     def _challenge(self, question, perspectives, ctx):
-        return SkillResponse("Test whether evaluation cases can be exported intact.", "fixture")
+        return SkillResponse("Can a lost response cause two charges for the same payment attempt?", "fixture")
 
     def _judge(self, question, perspectives, ctx, challenge=None):
         return SkillResponse(
-            text="Trial a hosted tool with ten portable evaluation cases.",
+            text=PAYMENT_RESULT,
             model="fixture",
         )
 
@@ -46,20 +60,9 @@ def build_demo():
     )
 
 
-def main(*, json_output=False, markdown=False, mode="standard"):
-    result = build_demo().decide(QUESTION, mode=mode)
-    if json_output or markdown:
-        data = {"demo": True, **result.to_dict()}
-        print(json.dumps(data, ensure_ascii=False) if json_output else render_markdown(data))
-        return
-    print("Offline demo (fixture responses)")
-    print(result.question)
-    for name, response in result.perspectives.items():
-        print(f"{name}: {response.text}")
-    if result.challenge:
-        print(f"Challenge: {result.challenge.text}")
-    print(f"Decision: {result.decision.text}")
-
-
-if __name__ == "__main__":
-    main()
+def result(mode="standard"):
+    """One offline payment review for the CLI, TUI and MCP."""
+    evidence = developer.filter_source("plan", "sample", PAYMENT)
+    review = build_demo().decide(QUESTION, mode=mode)
+    return {**developer.review_result(review, evidence), "question": QUESTION,
+            "demo": True, "sample": True, "stages": []}

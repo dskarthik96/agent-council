@@ -6,7 +6,7 @@
 
 **Get a second opinion before you commit to a plan, a code change, or a decision.** Agent Council is a Python CLI that lets you inspect the input, compare independent reviews, and record what would make you change course.
 
-[Install](#install) · [Quick start](#quick-start) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
+[Install](#install) · [Quick start](#quick-start) · [Payment retry example](#could-a-retry-charge-a-customer-twice) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
 
 ## Why Agent Council exists
 
@@ -59,27 +59,71 @@ If you see `agent-council` followed by a version number, you're ready. Your vers
 
 ## Quick start
 
-**Should a small team build or buy its first LLM evaluation tool?** Run this offline demo to see how a second reviewer changes the team's next step. It uses fixed, fictional responses and needs no account or API key.
+**Could a retry charge a customer twice?** Run the offline payment demo to see how Council turns a risky rollout into a testable decision. It uses a fixed fictional result and needs no account, API key or payment gateway.
 
 ```sh
-agent-council demo --mode debate
+agent-council demo
 ```
 
-![Offline debate about building or buying an evaluation tool. The strategist suggests a hosted trial, the critic flags vendor lock-in, and the team decides to test ten portable cases.](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/demo.png)
+![Payment retry demo showing a rollout hold, the risk of duplicate charges and a sandbox test](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/f33c685f8ab2ca9d93aff35fbfa7ed2d06a9b979/docs/images/demo.png)
 
-The strategist suggests a hosted trial. The critic asks whether the team could switch vendors later. Together those suggestions give the team a concrete test **before buying**. Run ten cases, export them, and check that they still work outside the hosted tool.
+Use `agent-council demo --mode debate` to see the challenge, or [turn this review into an implementation checklist](#could-a-retry-charge-a-customer-twice).
 
-To save the example as a readable decision record, run `agent-council demo --mode debate --markdown > demo-review.md`. To try your own material, [preview a plan or Git patch](#review-a-plan-or-patch) or [compare options in a decision brief](#work-through-a-decision).
+## Get your first real review · v2.6 development preview
 
-### Try the migration example
+Install from the v2.6 checkout with `python -m pip install '.[tui]'` in a Python 3.10+ environment. Then open the project you want to review and run **`agent-council setup`**. It checks client sign-in, local Ollama models and provider key presence, then recommends a preview and one real review command for your Git state. Use `setup --check` to skip the prompts. Neither command sends a patch to a model.
 
-On macOS or Linux, pipe this fictional plan into the offline checker.
+For a committed feature branch with a signed-in Codex CLI, start here. Replace `main` with your actual base, such as `origin/main`.
 
 ```sh
-printf 'Switch databases. Verify error rates. Roll back the app if errors rise.\n' | agent-council plan - --show-input
+agent-council review --base main --via codex --dry-run --show-input
 ```
 
-The plan mentions both validation and rollback, so the keyword checks produce no warnings. They cannot tell whether the data will survive. To get a second opinion, save the sentence in `PLAN.md` and use one of the [review commands](#review-a-plan-or-patch). Look for a specific failure mode and a way to reproduce it. The database example above illustrates a possible finding. Actual model responses vary.
+Check the filtered lines first. The following command sends them to Codex as **one external opinion** using its account and may incur charges.
+
+```sh
+agent-council review --base main --via codex
+```
+
+Use `--via claude-code` for Claude Code. For a multi-reviewer Council use `--local` with Ollama or `--live` with configured providers instead. Check [Git scope and budget controls](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) before sharing private changes.
+
+## Guided terminal review · v2.6 development preview
+
+From the v2.6 source checkout in an active Python 3.10+ environment, run
+
+```sh
+python -m pip install '.[tui]'
+agent-council tui
+```
+
+Press **1** to explore the offline payment retry sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited retry rule. The sample needs no account and sends nothing.
+
+Choose **5** for a committed branch or **6** for a commit. Press **b** to pick a file, **a** to switch between Council, Codex and Claude Code, or **k** to set Council risk. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
+
+### Could a retry charge a customer twice?
+
+Imagine your coding assistant has added automatic retries to checkout. Before you open a pull request, review the [rollout plan](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/payment-retries.md). If the gateway charged the card but its response got lost, retrying could charge the customer again. A higher checkout completion rate would hide that problem.
+
+Try the **v2.6 offline example** from the development install above. No keys or payment gateway required.
+
+```sh
+agent-council demo --json > payment-review.json
+agent-council decision payment-review.json
+agent-council decision payment-review.json --view tree
+agent-council decision payment-review.json --view handoff --markdown > payment-tasks.md
+```
+
+**Decision** — Hold the rollout until a sandbox test proves that retries preserve one charge per payment attempt. Verify which key the gateway uses to identify retries.
+
+```text
+Drop the response after a successful charge. Retry twice.
+├─ One charge and one paid order → Consider a monitored 5% pilot.
+└─ Duplicate or uncertain result → Disable retries and reconcile.
+```
+
+Open `payment-tasks.md` with your coding assistant to turn the finding into an implementation task and regression test. Review the resulting patch with `agent-council review --staged --show-input`. The demo proposes a test. Your team runs it and verifies the outcome.
+
+Prefer the terminal UI? Choose **1**, press **c**, then **Shift+S** to simulate. Press **v** to cycle through decision, tree, handoff and full report. Press **e** to export the current view. [Follow the complete walkthrough](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/payment-retries.md) · [See the generated handoff](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/payment-handoff.md)
 
 ## Choose a workflow
 
@@ -88,6 +132,8 @@ The plan mentions both validation and rollback, so the keyword checks produce no
 | A question | `agent-council run --dry-run "Should we pilot with one team or three?"` | Proposed routing and token limits |
 | Two or more options | `agent-council workbench frame brief.json` | A validated brief and a follow-up if information is missing |
 | A written plan | `agent-council plan PLAN.md --show-input` | Numbered text and checks for validation and rollback terms |
+| A committed feature branch | `agent-council review --base main` | Changes since the merge base, excluding working edits |
+| A large branch | `agent-council review --base main --file-by-file` | Separate previews and combined call and token ceilings |
 | Changes in Git | `agent-council review --staged --show-input` | Filtered patch, exclusions, and basic checks |
 | A coding assistant | `agent-council integrate codex --dry-run` | Project files that setup would change |
 
@@ -150,8 +196,12 @@ From a Git checkout, inspect changes before sharing them. Choose the scope you n
 ```sh
 agent-council review --show-input
 agent-council review --staged --json
+agent-council review --commit HEAD
+agent-council review --base origin/main --risk high src/
 agent-council review src/ tests/ --show-input
 ```
+
+Generated artifacts and common lockfiles are listed separately. Use `--include-generated` to inspect them. For large changes, `--file-by-file` previews each file independently. A single oversized file still needs a smaller patch. Review locations such as `src/profile.py:12 (new)` are mapped from cited diff lines. Verify the finding yourself.
 
 By default, Council compares tracked files with HEAD, including staged and unstaged changes. Stage new files to include them. Use `review --stdin` for a patch from another tool. For a plan, use `plan PLAN.md` or pipe text to `plan -`.
 
@@ -240,7 +290,8 @@ The strategist considers longer-term consequences, the critic challenges assumpt
 | No changes to review | Check `git status --short`. Stage new files or omit `--staged` to include unstaged tracked changes. |
 | Preview shows checks but no advice | Choose `--local`, `--live` or `--via` after inspecting the input. |
 | The client cannot start MCP | Run `agent-council-mcp --version` and ensure the client sees the same PATH. |
-| A live review fails | Run `agent-council doctor` for Council providers. For `--via`, check the selected CLI's installation and sign-in. |
+| No input after committing | Use `review --base main` for a branch or `review --commit HEAD` for one commit. |
+| A live review fails | Run `agent-council doctor` for Council providers. For `--via`, run `agent-council setup --check`. Sign-in may succeed even if the client cannot write temporary state. |
 
 ### Fix an incompatible Python version
 

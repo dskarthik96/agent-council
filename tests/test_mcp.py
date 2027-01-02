@@ -33,6 +33,7 @@ class MCPTransportTests(unittest.IsolatedAsyncioTestCase):
                 result = await session.call_tool("council_demo", {"mode": "debate"})
                 self.assertFalse(result.isError)
                 self.assertTrue(result.structuredContent["demo"])
+                self.assertIn("duplicate charges", result.structuredContent["decision"]["text"])
                 self.assertTrue(result.structuredContent["challenge"]["text"])
 
     async def test_live_opt_in_and_missing_key(self):

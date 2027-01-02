@@ -1,5 +1,16 @@
 # Agent Council releases
 
+## 2.6.0 — Unreleased
+
+- Guide first reviews with `setup`, separate sign-in from runtime errors and allow explicit CLI clients in the TUI.
+- Review committed branches and commits, exclude generated files, split large reviews by file and resolve citations to source coordinates.
+- Accept common Python environment and getpass references while scanning removed secrets. Label risk estimates and offline checks. Add a controlled patch comparison with a single-reviewer baseline.
+
+- Explore the [payment retry example](docs/payment-retries.md) offline. Read the recommendation, inspect a conditional decision tree or export a checklist for implementation. Reopen saved JSON with `agent-council decision` without another model call.
+
+- Try guided Git and plan reviews with the optional `tui` extra. Inspect filtered input, model destinations and budgets before explicitly approving a run.
+- Inspect payment retries offline, inspect citations, cancel pending requests and export Markdown to a new file. See the [terminal guide](docs/v2.6/guide.md).
+
 ## 2.5.0 — 2027-01-02
 
 - Preview or run matched lean, balanced and deep reviews, then score shuffled recommendations offline.
