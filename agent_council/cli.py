@@ -68,7 +68,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"benchmark", "integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
+    commands = {"tui", "benchmark", "integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -78,6 +78,7 @@ def main(argv=None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--config", type=Path)
     subs = parser.add_subparsers(dest="command")
+    subs.add_parser("tui", help="Open the guided review terminal (optional tui extra).")
     integrations.register(subs)
     benchmark.register(subs)
     setup = subs.add_parser("init", help="Create a config without storing credentials.")
@@ -138,6 +139,18 @@ def main(argv=None) -> int:
         return 0
 
     try:
+        if opts.command == "tui":
+            if not sys.stdin.isatty() or not sys.stdout.isatty():
+                print("tui needs an interactive terminal. Try agent-council demo or review --dry-run.", file=sys.stderr)
+                return 2
+            try:
+                from agent_council.ui.guided_terminal import launch
+            except ModuleNotFoundError as exc:
+                if exc.name != "prompt_toolkit":
+                    raise
+                print("Install with python -m pip install 'agent-council-cli[tui]'", file=sys.stderr)
+                return 2
+            return launch(opts.config)
         if opts.command == "benchmark":
             return benchmark.execute(opts)
         if opts.command == "integrate":

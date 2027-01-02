@@ -16,7 +16,7 @@ def load_config(path: Path) -> dict:
     return cfg
 
 
-def build_leader(cfg: dict, root: Path):
+def build_leader(cfg: dict, root: Path, *, review_only=False):
     from agent_council.skills import REGISTRY
     from agent_council.leader.agent import LeaderAgent
     from agent_council.core.context import SharedContext
@@ -45,11 +45,11 @@ def build_leader(cfg: dict, root: Path):
         skills[name].target = reviewers[name]
 
     project_ctx = cfg.get("project", {}).get("context", "")
-    shared = SharedContext(root / cfg["knowledge"]["path"], project_context=project_ctx)
+    shared = None if review_only else SharedContext(root / cfg["knowledge"]["path"], project_context=project_ctx)
     memory = SessionMemory(max_exchanges=cfg["memory"]["max_session_exchanges"])
     if memory.max_exchanges < 1 or not skills:
         raise ValueError("Enable at least one specialist and set a positive session limit.")
-    store = MemoryStore(root / cfg["memory"]["long_term_path"])
+    store = None if review_only else MemoryStore(root / cfg["memory"]["long_term_path"])
 
     memory.target = router
     leader = LeaderAgent(

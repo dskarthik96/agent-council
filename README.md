@@ -81,6 +81,19 @@ printf 'Switch databases. Verify error rates. Roll back the app if errors rise.\
 
 The plan mentions both validation and rollback, so the keyword checks produce no warnings. They cannot tell whether the data will survive. To get a second opinion, save the sentence in `PLAN.md` and use one of the [review commands](#review-a-plan-or-patch). Look for a specific failure mode and a way to reproduce it. The database example above illustrates a possible finding. Actual model responses vary.
 
+## Guided terminal review · v2.6 development preview
+
+From the v2.6 source checkout in an active Python 3.10+ environment, run
+
+```sh
+python -m pip install '.[tui]'
+agent-council tui
+```
+
+Press **1** to explore the offline migration sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited rollback line. The sample needs no account and sends nothing.
+
+For your own changes, choose staged or tracked Git changes or a plan file. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
+
 ## Choose a workflow
 
 | What you have | Start here | What you get without a model call |

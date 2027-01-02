@@ -1,5 +1,10 @@
 # Agent Council releases
 
+## 2.6.0 — Unreleased
+
+- Try guided Git and plan reviews with the optional `tui` extra. Inspect filtered input, model destinations and budgets before explicitly approving a run.
+- Explore a fictional migration offline, inspect citations, cancel pending requests and export Markdown to a new file. See the [terminal guide](docs/v2.6/guide.md).
+
 ## 2.5.0 — 2027-01-02
 
 - Preview or run matched lean, balanced and deep reviews, then score shuffled recommendations offline.
