@@ -65,7 +65,7 @@ If you see `agent-council` followed by a version number, you're ready. Your vers
 agent-council demo
 ```
 
-![Payment retry demo showing a rollout hold, the risk of duplicate charges and a sandbox test](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/demo.png)
+![Payment retry demo showing a rollout hold, the risk of duplicate charges and a sandbox test](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/f33c685f8ab2ca9d93aff35fbfa7ed2d06a9b979/docs/images/demo.png)
 
 Use `agent-council demo --mode debate` to see the challenge, or [turn this review into an implementation checklist](#could-a-retry-charge-a-customer-twice).
 
