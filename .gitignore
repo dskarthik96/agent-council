@@ -18,3 +18,5 @@ dist/
 /decision.json
 /review.json
 /comparison.json
+
+/review-stats.json

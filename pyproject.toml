@@ -25,3 +25,9 @@ version = {attr = "agent_council.__version__"}
 
 [tool.setuptools.package-data]
 agent_council = ["default-config.yaml"]
+
+[project.urls]
+Repository = "https://github.com/dskarthik96/agent-council"
+Documentation = "https://github.com/dskarthik96/agent-council#readme"
+Changelog = "https://github.com/dskarthik96/agent-council/blob/main/CHANGELOG.md"
+Issues = "https://github.com/dskarthik96/agent-council/issues"

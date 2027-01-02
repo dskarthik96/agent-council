@@ -1,5 +1,7 @@
 # Decision Workbench
 
+Workbench methods compare review strategies. To set an output budget for a single question, use [CLI profiles](profiles.md).
+
 The Workbench extends the decision brief into a record you can revisit. Try the offline steps first from the repository root, using the installed CLI or substituting `python run.py` for `agent-council`.
 
 ```sh
