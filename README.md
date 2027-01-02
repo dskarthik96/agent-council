@@ -12,12 +12,17 @@ Use Python 3.10 or newer in a virtual environment. The package is `agent-council
 
 ```sh
 python -m pip install --upgrade agent-council-cli
+agent-council --version
 printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-input
 ```
 
 The preview flags a missing rollback keyword. It shows the input, proposed reviewers and token budget without calling a model. To see a complete example with fictional responses, run `agent-council demo --mode debate --markdown`.
 
-**Trying 2.4 before release?** Run `python -m pip install "agent-council-cli[mcp] @ git+https://github.com/dskarthik96/agent-council-cli.git@codex/v2.4-agent-integrations"` in a fresh environment. The examples using `integrate`, `--via` and MCP text reviews require 2.4.
+**New in [2.4.0](https://github.com/dskarthik96/agent-council-cli/releases/tag/v2.4.0)** — Install a project skill for Codex or Claude Code, request a single CLI review with `--via`, or pass patch and plan text through MCP. Existing Council configurations still work. Try the following preview without signing in or installing a coding client.
+
+```sh
+printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --via codex --dry-run --show-input
+```
 
 ## Choose a review
 

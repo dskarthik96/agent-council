@@ -2,6 +2,18 @@
 
 Choose the direction first. Install a skill when you work inside a coding client. Use `--via` when you work at the terminal and want a second opinion from a signed-in CLI. MCP is optional.
 
+## Install or upgrade
+
+Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.4.0 or newer.
+
+```sh
+python -m pip install --upgrade agent-council-cli
+agent-council --version
+agent-council integrate codex --dry-run
+```
+
+The last command lists the project files that would change. It does not install Codex or write files. Substitute `claude-code` for Claude Code. Upgrading the Python package leaves existing project skills and MCP settings untouched. If you customized a skill, compare it with the new version before replacing it.
+
 ## Project skills
 
 Run from the project root or supply `--project PATH`. The directory must already exist. Choose the client you use.

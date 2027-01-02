@@ -1,6 +1,6 @@
 # Review a change before merging
 
-Install or upgrade with `python -m pip install --upgrade agent-council-cli`. Run `agent-council --version` and check for 2.3.0 or newer.
+Install or upgrade with `python -m pip install --upgrade agent-council-cli`. Run `agent-council --version` and check for 2.3.0 or newer for Council reviews, or 2.4.0 or newer for `--via`.
 
 Start with a tracked change or a plan in a UTF-8 file. These commands work without credentials and make no model calls.
 
