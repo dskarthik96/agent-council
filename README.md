@@ -2,7 +2,7 @@
 
 Agent Council is a Python command-line tool for comparing advice from multiple AI agents. See where they disagree, challenge a recommendation and record what would change your mind.
 
-[What’s new in 2.2.0](CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Connect an MCP client](#use-council-in-another-tool)
+[Release notes](CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Connect an MCP client](#use-council-in-another-tool)
 
 ## Why I built Agent Council
 
@@ -37,15 +37,15 @@ The demo uses fixed example responses and makes no network calls. To work from y
 
 ## Install
 
-To install or upgrade to the 2.2.0 release in an active virtual environment, run
+Use a fresh Python 3.10+ virtual environment. The distribution name is `agent-council-cli`. The separate PyPI project `agent-council` belongs to a different maintainer. If you installed an earlier GitHub wheel, use a fresh environment to avoid overlapping files.
 
 ```sh
-python -m pip install --upgrade "agent-council @ git+https://github.com/dskarthik96/agent-council.git@v2.2.0"
+python -m pip install --upgrade agent-council-cli
 agent-council --version
 agent-council run --profile lean --dry-run "Should we migrate this quarter?"
 ```
 
-For MCP support, use `agent-council[mcp]` in place of `agent-council` before the `@`. Existing configuration files work without changes.
+For MCP support, install `python -m pip install --upgrade 'agent-council-cli[mcp]'`. The commands and Python imports are unchanged.
 
 To develop from your checkout:
 
@@ -115,3 +115,5 @@ Live synthesis uses Anthropic. With local models configured, Ollama can handle r
 | [tests/](tests/) | Decision flow, CLI, and MCP integration tests |
 
 To contribute, fork the repo, install with `python -m pip install -e '.[mcp]'`, and run `python -m unittest discover -s tests -v`. GitHub Actions runs the tests and exercises the installed wheel. Report bugs in [GitHub Issues](https://github.com/dskarthik96/agent-council/issues), with a minimal example and credentials redacted. [MIT license](LICENSE).
+
+Maintainers can follow the [PyPI release guide](docs/publishing.md).
