@@ -1,5 +1,10 @@
 # Agent Council releases
 
+## 2.2.1
+
+- Rename the Python distribution to `agent-council-cli` for PyPI. Keep the `agent-council` and `agent-council-mcp` commands and the `agent_council` import.
+- Build and verify the wheel and source archive for stable GitHub releases. Publish through GitHub Actions using PyPI Trusted Publishing.
+
 ## 2.2.0
 
 - Choose lean, balanced or deep reviews with `run --profile`. Lean skips the routing call and lowers the standard output ceiling from 4,700 to 1,100 tokens.

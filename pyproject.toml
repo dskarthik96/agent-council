@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-council"
+name = "agent-council-cli"
 dynamic = ["version"]
 description = "A decision council of specialist AI agents"
 readme = "README.md"
