@@ -4,7 +4,7 @@
 
 Agent Council is a Python command-line tool for comparing advice from multiple AI agents. See where they disagree, challenge a recommendation and record what would change your mind.
 
-[Release notes](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Connect an MCP client](#use-council-in-another-tool)
+[Release notes](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [Run the offline demo](#quick-start) · [Install](#install) · [Architecture](#architecture) · [Connect an MCP client](#use-council-in-another-tool)
 
 ## Quick start
 
@@ -42,7 +42,48 @@ Set `ANTHROPIC_API_KEY` in your environment for live reviews. Use `agent-council
 agent-council run --mode debate "Should we build an evaluation tool or pilot a hosted one? We have two engineers and four weeks, and the cases need to be portable."
 ```
 
-Use standard mode for an initial review and debate mode for an additional challenge pass. With the default balanced profile, the router selects up to three specialists and their reviews run independently in parallel. Debate adds one challenge call if at least two specialists respond. A balanced review uses at most five model calls in standard mode and six in debate mode. Use `agent-council interactive` for follow-up questions that need prior session context.
+## Architecture
+
+A live review starts with a question or decision brief. The CLI and MCP server use the same council engine. The leader chooses reviewers, collects their independent opinions and writes the recommendation.
+
+```text
+             CLI or MCP client
+                     |
+                     v
+          Leader selects reviewers
+                     |
+                     v
+           +--------------------+
+Context -->| Selected reviewers |  Project notes and history
+           | work in parallel   |  are shared when available.
+           +--------------------+
+                     |
+               Perspectives
+                /        \
+         Standard        Debate
+             |              |
+             |       Challenge pass
+             |              |
+             +-------+------+
+                     v
+            Leader synthesizes
+                     |
+                     v
+       Recommendation and next step
+```
+
+| Specialist | Question it answers |
+| --- | --- |
+| Strategist | What happens if we stick with this choice for a year? |
+| Critic | Which assumption could overturn the recommendation? |
+| Researcher | What does the available evidence support, and what is missing? |
+| Executor | What can we try first, and what could block it? |
+
+With the default balanced profile, the router selects up to three specialists. Each sees the same context without seeing the others’ answers. **Standard** sends their responses straight to synthesis. **Debate** adds one challenge pass when at least two specialists respond. That gives balanced reviews a maximum of five or six model calls respectively.
+
+For example, `agent-council run --profile lean --mode debate "Should we migrate this quarter?"` selects the executor and critic with the default configuration. The executor can propose a rollout, the critic can question rollback readiness, and the challenge can identify a test that would settle the disagreement.
+
+Use `agent-council interactive` to carry context across questions. For a code walkthrough, start with [runtime setup](https://github.com/dskarthik96/agent-council-cli/blob/main/agent_council/runtime.py), then follow the [leader](https://github.com/dskarthik96/agent-council-cli/blob/main/agent_council/leader/agent.py) and [specialist roles](https://github.com/dskarthik96/agent-council-cli/tree/main/agent_council/skills).
 
 ## Why I built Agent Council
 
