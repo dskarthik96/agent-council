@@ -85,6 +85,10 @@ class Evidence:
     excluded: int
     checks: list[str]
 
+    def summary(self):
+        return {"source": self.source, "lines": len(self.lines),
+                "excluded": self.excluded, "checks": self.checks}
+
     def numbered(self):
         return "\n".join(f"[L{i}] {line}" for i, line in enumerate(self.lines, 1))
 
@@ -95,11 +99,14 @@ class Evidence:
 
 
 def collect(opts):
-    source, raw = read_source(opts)
+    return filter_source(opts.command, *read_source(opts))
+
+
+def filter_source(command, source, raw):
     if not raw.strip():
         raise ValueError("No input. Check tracked changes, stage new files or supply a nonempty plan.")
     excluded = 0
-    if opts.command == "review":
+    if command == "review":
         parts = re.split(r"(?m)(?=^diff --git )", raw)
         safe = []
         for part in parts:
@@ -126,7 +133,7 @@ def collect(opts):
     if len(lines) > 2000:
         raise ValueError("Input exceeds 2,000 lines. Split the review into smaller parts.")
     checks = []
-    if opts.command == "plan":
+    if command == "plan":
         for label, pattern in (("validation", r"test|verify|validat|success|metric"),
                                ("rollback", r"rollback|roll back|revert|back out")):
             if not re.search(pattern, raw, re.I):
@@ -146,13 +153,32 @@ def collect(opts):
 
 def review_input(opts):
     evidence = collect(opts)
-    kind = "implementation plan" if opts.command == "plan" else "Git patch"
+    return evidence, prompt_for(opts.command, evidence)
+
+
+def prompt_for(command, evidence):
+    kind = "implementation plan" if command == "plan" else "Git patch"
     prompt = f"Review the following {kind} for implementation and rollout risks.\n"
-    return evidence, prompt + INSTRUCTION + "\n" + evidence.numbered()
+    return prompt + INSTRUCTION + "\n" + evidence.numbered()
+
+
+def configure_review(leader):
+    leader.review_instruction = INSTRUCTION
+    for skill in leader.skills.values():
+        skill.extra_instructions += "\n" + INSTRUCTION
+
+
+def review_result(review, evidence):
+    result = review.to_dict()
+    result.pop("question")
+    result["input"] = evidence.summary()
+    result["references"] = evidence.references(review.decision.text)
+    return result
 
 
 def render(result, markdown=False):
-    lines = ["# Council review" if markdown else "Council review", result["decision"]["text"]]
+    title = f"Single review via {result['client']}" if "client" in result else "Council review"
+    lines = [("# " if markdown else "") + title, result["decision"]["text"]]
     refs = result["references"]
     if refs["matched"]:
         lines.append("Evidence from the supplied input")

@@ -28,7 +28,11 @@ If the diff is empty, stage a new file or edit a tracked file. If the input is t
 - Input is limited to 48,000 bytes before filtering and 2,000 lines after filtering. Git binary patches, quoted Git paths and common sensitive filenames such as `.env` and private key files are skipped. Suspected credentials in remaining text stop the review. These checks are best effort. Inspect the numbered input with `--show-input` and use a narrow diff for private projects.
 - The offline preview shows the proposed budget and performs basic checks for source changes without test filenames, merge markers and trailing whitespace in added lines or validation and rollback terms in plans. It does not ask a model for a verdict.
 
-## Ask for a second opinion
+## Ask one coding client
+
+Starting in 2.4, use `agent-council review --staged --via codex` or `agent-council plan PLAN.md --via claude-code` for a single external review. Use `--dry-run --show-input` first. See [client authentication and limitations](integrations.md#one-opinion-from-the-terminal).
+
+## Ask the Council
 
 Choose a provider with [init](configuration.md). With a local Ollama model installed, try the first command. The second uses configured providers and may send the patch to an external service and incur charges.
 

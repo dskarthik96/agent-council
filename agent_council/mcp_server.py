@@ -4,16 +4,20 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+from io import BytesIO
 import sys
 from pathlib import Path
 from typing import Any, Literal
 
-from agent_council import __version__, workbench
+from agent_council import __version__, developer, workbench
+from agent_council.profiles import plan_run
 from agent_council.brief import normalize_brief
 from agent_council.demo import QUESTION, build_demo
 from agent_council.providers import require_access
 from agent_council.runtime import build_leader, resolve_config
 
+Artifact = Literal["patch", "plan"]
+Profile = Literal["lean", "balanced", "deep"]
 Mode = Literal["standard", "debate"]
 MAX_QUESTION_LENGTH = 12_000
 
@@ -35,6 +39,14 @@ def review_brief(brief, method, config):
     cfg, root, _ = resolve_config(config)
     require_access(cfg, single=method == "single")
     return workbench.review(brief, method, build_leader(cfg, root)[0])
+
+
+def artifact_review(evidence, question, plan, mode, cfg, root):
+    require_access(cfg, selected=plan.selected)
+    leader, _, _ = build_leader(cfg, root)
+    leader.plan = plan
+    developer.configure_review(leader)
+    return developer.review_result(leader.decide(question, mode=mode), evidence)
 
 
 def create_server(*, enable_live: bool = False, config: Path | None = None):
@@ -61,12 +73,36 @@ def create_server(*, enable_live: bool = False, config: Path | None = None):
             raise ToolError("Keep the decision brief under 12,000 characters.")
         return workbench.frame(normalize_brief(brief))
 
+    def prepare(kind, text, profile, mode, max_tokens):
+        command = "review" if kind == "patch" else "plan"
+        try:
+            raw = developer.bounded(BytesIO(text.encode("utf-8")))
+            evidence = developer.filter_source(command, kind, raw)
+        except ValueError as error:
+            raise ToolError(str(error)) from None
+        question = developer.prompt_for(command, evidence)
+        try:
+            cfg, root, _ = resolve_config(config)
+            plan = plan_run(cfg.get("agents", {}), question, profile, mode, max_tokens)
+        except Exception as error:
+            if isinstance(error, ValueError) and str(error).startswith("--max-tokens"):
+                raise ToolError(str(error)) from None
+            raise ToolError("Invalid Council configuration. Run agent-council doctor.") from None
+        return evidence, question, plan, mode, cfg, root
+
+    @server.tool(structured_output=True)
+    def council_preview(kind: Artifact, text: str, profile: Profile = "lean",
+                        mode: Mode = "standard", max_tokens: int | None = None) -> dict[str, Any]:
+        """Check supplied patch or plan text without reading project files or calling models."""
+        evidence, _, plan, *_ = prepare(kind, text, profile, mode, max_tokens)
+        return {**plan.preview(), "snippets": 0, "offline": True, "input": evidence.summary()}
+
     async def run_live(operation, *args):
         if live_slot.locked():
             raise ToolError("A live review is already running. Try again when it finishes.")
 
         async with live_slot:
-            task = asyncio.create_task(asyncio.to_thread(operation, *args, config))
+            task = asyncio.create_task(asyncio.to_thread(operation, *args))
             try:
                 return await asyncio.shield(task)
             except asyncio.CancelledError:
@@ -87,9 +123,15 @@ def create_server(*, enable_live: bool = False, config: Path | None = None):
     if enable_live:
 
         @server.tool(structured_output=True)
+        async def council_review_text(kind: Artifact, text: str, profile: Profile = "lean",
+                                      mode: Mode = "standard", max_tokens: int | None = None) -> dict[str, Any]:
+            """Send supplied patch or plan text to configured models. May incur charges."""
+            return await run_live(artifact_review, *prepare(kind, text, profile, mode, max_tokens))
+
+        @server.tool(structured_output=True)
         async def council_review(question: str, mode: Mode = "standard") -> dict[str, Any]:
             """Review a real decision. This may send context externally and incur model costs."""
-            return await run_live(review, question, mode)
+            return await run_live(review, question, mode, config)
 
         @server.tool(structured_output=True)
         async def council_brief_review(
@@ -97,7 +139,7 @@ def create_server(*, enable_live: bool = False, config: Path | None = None):
         ) -> dict[str, Any]:
             """Review a structured brief. This sends context to a provider and may incur charges."""
             normalized = council_frame(brief)["brief"]
-            return await run_live(review_brief, normalized, method)
+            return await run_live(review_brief, normalized, method, config)
 
     return server
 

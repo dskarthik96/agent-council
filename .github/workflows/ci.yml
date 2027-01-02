@@ -27,6 +27,14 @@ jobs:
         run: |
           agent-council --version
           agent-council-mcp --version
+          mkdir council-project
+          agent-council integrate codex --project council-project --mcp
+          agent-council integrate claude-code --project council-project --mcp
+          test -s council-project/.agents/skills/council/SKILL.md
+          test -s council-project/.claude/skills/council/SKILL.md
+          python -c 'import json, tomllib, pathlib; root = pathlib.Path("council-project"); assert tomllib.loads((root / ".codex/config.toml").read_text())["mcp_servers"]["agent-council"]["args"] == []; assert json.loads((root / ".mcp.json").read_text())["mcpServers"]["agent-council"]["args"] == []'
+          printf 'Deploy on Friday.\n' | agent-council plan - --via codex --dry-run --json > preview.json
+          python -c 'import json; assert json.load(open("preview.json"))["offline"]'
           agent-council demo --mode debate --json > council-demo.json
           python -c 'import json; data = json.load(open("council-demo.json")); assert data["challenge"] and data["demo"]'
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_mcp.py -v

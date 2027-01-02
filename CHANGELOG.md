@@ -1,5 +1,11 @@
 # Agent Council releases
 
+## 2.4.0 (unreleased)
+
+- Install Codex and Claude Code project skills with `integrate`. Optional MCP registration keeps live tools disabled by default.
+- Request one independent CLI opinion on a patch or plan with `--via codex` or `--via claude-code`.
+- Preview supplied patch and plan text through MCP and request a line-cited Council review when live tools are enabled.
+
 ## 2.3.0 — 2027-01-02
 
 - Create a provider configuration with `init`. Use Anthropic, OpenAI, compatible endpoints or Ollama for all stages, including session compression.
