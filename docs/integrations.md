@@ -10,10 +10,10 @@ The recommended preview includes `--dry-run`. For a single real review, use the 
 
 ## Install or upgrade
 
-Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.4.0 or newer.
+Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.7.0rc1.
 
 ```sh
-python -m pip install --upgrade agent-council-cli
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
 agent-council --version
 agent-council integrate codex --dry-run
 ```
@@ -42,7 +42,7 @@ Reopen the project. The client must have access to the installed `agent-council`
 Install the MCP extra and choose an integration.
 
 ```sh
-python -m pip install --upgrade "agent-council-cli[mcp]"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
 agent-council integrate codex --mcp
 codex mcp get agent-council
 ```
@@ -84,7 +84,7 @@ JSON output identifies `kind` as `single_cli_review` and names the client. Check
 
 ## Cursor and Gemini CLI in 2.7.0rc1
 
-Install from the candidate checkout with `python -m pip install '.[mcp]'`. In your target project, preview the client you use, then repeat without `--dry-run` to install.
+Install from PyPI with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. In your target project, preview the client you use, then repeat without `--dry-run` to install.
 
 ```sh
 agent-council integrate cursor --mcp --dry-run

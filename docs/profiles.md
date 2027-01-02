@@ -45,3 +45,14 @@ agent-council run --profile lean --mode debate --max-tokens 900 --stats --json "
 ```
 
 On success, read the decision from stdout and the stage report from stderr. Check the exit code before parsing either file. Errors can also appear on stderr. Each timed stage reports elapsed seconds. Concurrent reviewer times overlap. A missing response can leave only timing and a null cost. Missing rates or unavailable usage also produce a null estimate. Keep review files private.
+
+## Output limits by profile
+
+| Profile | Maximum reviewers | Standard output limit | Debate output limit |
+| --- | ---: | ---: | ---: |
+| Lean | 2 | 1,100 tokens | 1,300 tokens |
+| Balanced | 3 | 4,700 tokens | 5,200 tokens |
+| Deep | 4 | 8,128 tokens | 8,628 tokens |
+| Adaptive (opt-in) | Depends on selected profile | Uses selected limit | Uses selected limit |
+
+`review` and `plan` default to lean. `run` defaults to balanced. The limits cover generated output across Council calls. Input tokens and charges are separate. Add `--stats` to a live Council command for stage usage on stderr, leaving stdout available for JSON or Markdown. [Privacy and pricing](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md)

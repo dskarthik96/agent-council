@@ -64,7 +64,7 @@ Includes the unreleased v2.6 changes. [Validation checklist](docs/v2.7-candidate
 
 Existing configurations and scripts keep balanced defaults. Profile flags apply only to `run`. Output limits do not cap input tokens or charges.
 
-[Install or upgrade](README.md#quick-start) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.1.0...v2.2.0)
+[Install or upgrade](README.md#install-and-try) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.1.0...v2.2.0)
 
 ## 2.1.0
 

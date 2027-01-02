@@ -4,7 +4,7 @@ Use the same real decisions across profiles. Choose a mix of routine and high-im
 
 ## Preview the experiment
 
-Install with `python -m pip install --upgrade agent-council-cli`. If you have your own [decision brief](../README.md#work-through-a-decision), run `agent-council benchmark run brief.json --max-tokens 1200` in its directory. For the four sample briefs below, run from the [v2.5.0 source checkout](https://github.com/dskarthik96/agent-council-cli/tree/v2.5.0).
+Install with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. If you have your own [decision brief](workbench.md#work-through-a-decision), run `agent-council benchmark run brief.json --max-tokens 1200` in its directory. For the four sample briefs below, run from the [candidate checkout](https://github.com/dskarthik96/agent-council-cli/tree/v2.7.0rc1).
 
 ```sh
 agent-council benchmark run examples/*.json --max-tokens 1200
@@ -64,3 +64,16 @@ This heuristic can miss risks or overreact to keywords. It does not learn from r
 ## Paired comparisons in 2.7.0rc1
 
 After completing the blinded brief scorecard, run `agent-council benchmark score DIRECTORY --compare`. Under `adaptive_vs_fixed`, each comparison reuses the chosen profile on the same brief. Wins and losses refer to quality. Deltas subtract the fixed profile from adaptive, so negative seconds indicate less time. Partial or failed pairs count as excluded. Missing prices produce null cost. Review failure counts alongside quality. For patch trials use ordinary `benchmark score DIRECTORY`. See the [pilot protocol](v2.7-candidate.md) for timing real developer sessions.
+
+### How much review does this need?
+
+You can preview which profile Council would choose and compare the cost of reviewing the same decision three ways. Try the [support queue brief](workbench.md#work-through-a-decision). Both commands run offline.
+
+```sh
+agent-council brief brief.json --profile adaptive --dry-run
+agent-council benchmark run brief.json --max-tokens 1200
+```
+
+The first command selects **balanced** for this brief and explains why. The second previews lean, balanced and deep. With the bundled configuration, the three reviews together allow up to **14 calls and 3,500 generated tokens**. Input tokens are separate.
+
+To find out whether extra reviewers catch a risk you missed, [run a blinded benchmark](#preview-the-experiment). Live trials require `--live` and a new `--output` directory and may incur charges. Grade the shuffled answers before opening the results. Council reuses the chosen profile’s answer to evaluate adaptive routing without a fourth review.

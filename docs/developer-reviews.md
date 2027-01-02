@@ -1,6 +1,6 @@
 # Review a change before merging
 
-Install or upgrade with `python -m pip install --upgrade agent-council-cli`. Run `agent-council --version` and check for 2.3.0 or newer for Council reviews, or 2.4.0 or newer for `--via`.
+Install or upgrade with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. Run `agent-council --version` and check for 2.7.0rc1.
 
 Start with a tracked change or a plan in a UTF-8 file. These commands work without credentials and make no model calls.
 
@@ -84,3 +84,19 @@ An offline GitHub Actions step after checkout with full history and installation
 ```
 
 A successful exit indicates processing completed. Check the returned findings and failures separately. Avoid sending untrusted pull request content to privileged workflows.
+
+## Architecture
+
+```text
+Question or brief ────────────────────────────────┐
+                                                  ▼
+Patch or plan → Filter and number lines ──┬──→ Council
+                                         │       ├─ Select specialists
+                                         │       ├─ Review independently
+                                         │       ├─ Challenge in debate mode
+                                         │       └─ Synthesize a recommendation
+                                         ├──→ One CLI opinion via --via
+                                         └──→ Offline checks and budget preview
+```
+
+The strategist considers longer-term consequences, the critic challenges assumptions, the researcher identifies missing evidence, and the executor proposes practical tests. Selected specialists work in parallel. Debate adds a challenge when at least two reviewers respond. For patches and plans, Council checks final-answer citations against the numbered input.
