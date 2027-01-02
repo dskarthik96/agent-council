@@ -6,7 +6,7 @@ Run `agent-council run --profile adaptive --dry-run "How should we migrate produ
 
 Adaptive routing is experimental and opt-in for `run`, `brief`, `review` and `plan`. [Compare it against fixed profiles](benchmark.md) on decisions representative of your work.
 
-## Choose risk explicitly in v2.7.0rc1
+## Choose risk explicitly in v2.7.0rc2
 
 Use `--risk low` for lean, `--risk medium` for balanced, `--risk high` for deep or `--risk auto` for an estimate. Risk takes precedence over `--profile` on Council questions, briefs, plans and Git reviews. Single-client opinions reject Council budgets and risk flags. A standalone rollback keyword no longer forces deep. Tenant isolation changes are treated as high impact. These heuristics can miss context. Check the preview and override as needed.
 

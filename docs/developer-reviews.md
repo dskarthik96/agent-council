@@ -1,6 +1,6 @@
 # Review a change before merging
 
-Install or upgrade with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. Run `agent-council --version` and check for 2.7.0rc1.
+Install or upgrade with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"`. Run `agent-council --version` and check for 2.7.0rc2.
 
 Start with a tracked change or a plan in a UTF-8 file. These commands work without credentials and make no model calls.
 
@@ -15,7 +15,7 @@ printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-i
 
 The last example flags a missing rollback keyword. The check is a reminder to consider recovery. It cannot establish whether the plan is safe.
 
-## Review a committed branch (v2.7.0rc1)
+## Review a committed branch (v2.7.0rc2)
 
 ```sh
 agent-council setup --check
@@ -37,7 +37,7 @@ Citations still use numbered evidence. For a matched unified-diff hunk line, `lo
 
 ## From a review to a regression test
 
-The [payment retry walkthrough](payment-retries.md) follows a proposed checkout change through a plan review, a decision tree and a coding task. In v2.7.0rc1, save a live Council result with `--json`, then use `agent-council decision review.json --view handoff --markdown` to create the checklist offline. A preview contains no recommendation.
+The [payment retry walkthrough](payment-retries.md) follows a proposed checkout change through a plan review, a decision tree and a coding task. In v2.7.0rc2, save a live Council result with `--json`, then use `agent-council decision review.json --view handoff --markdown` to create the checklist offline. A preview contains no recommendation.
 
 ## Reading the preview
 
