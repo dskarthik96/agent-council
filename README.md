@@ -69,6 +69,24 @@ agent-council demo
 
 Use `agent-council demo --mode debate` to see the challenge, or [turn this review into an implementation checklist](#could-a-retry-charge-a-customer-twice).
 
+## Get your first real review · v2.6 development preview
+
+Install from the v2.6 checkout with `python -m pip install '.[tui]'` in a Python 3.10+ environment. Then open the project you want to review and run **`agent-council setup`**. It checks client sign-in, local Ollama models and provider key presence, then recommends a preview and one real review command for your Git state. Use `setup --check` to skip the prompts. Neither command sends a patch to a model.
+
+For a committed feature branch with a signed-in Codex CLI, start here. Replace `main` with your actual base, such as `origin/main`.
+
+```sh
+agent-council review --base main --via codex --dry-run --show-input
+```
+
+Check the filtered lines first. The following command sends them to Codex as **one external opinion** using its account and may incur charges.
+
+```sh
+agent-council review --base main --via codex
+```
+
+Use `--via claude-code` for Claude Code. For a multi-reviewer Council use `--local` with Ollama or `--live` with configured providers instead. Check [Git scope and budget controls](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md) before sharing private changes.
+
 ## Guided terminal review · v2.6 development preview
 
 From the v2.6 source checkout in an active Python 3.10+ environment, run
@@ -80,7 +98,7 @@ agent-council tui
 
 Press **1** to explore the offline payment retry sample. Press **c** to check the proposed review, then **Shift+S** to simulate it. Press **j** and enter **3** to inspect the cited retry rule. The sample needs no account and sends nothing.
 
-For your own changes, choose staged or tracked Git changes or a plan file. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
+Choose **5** for a committed branch or **6** for a commit. Press **b** to pick a file, **a** to switch between Council, Codex and Claude Code, or **k** to set Council risk. Check recipients and output limits before **Shift+S**, which sends real input and may incur charges. **Enter** on the confirmation screen backs out. [Keyboard guide and safety limits](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/v2.6/guide.md)
 
 ### Could a retry charge a customer twice?
 
@@ -114,6 +132,8 @@ Prefer the terminal UI? Choose **1**, press **c**, then **Shift+S** to simulate.
 | A question | `agent-council run --dry-run "Should we pilot with one team or three?"` | Proposed routing and token limits |
 | Two or more options | `agent-council workbench frame brief.json` | A validated brief and a follow-up if information is missing |
 | A written plan | `agent-council plan PLAN.md --show-input` | Numbered text and checks for validation and rollback terms |
+| A committed feature branch | `agent-council review --base main` | Changes since the merge base, excluding working edits |
+| A large branch | `agent-council review --base main --file-by-file` | Separate previews and combined call and token ceilings |
 | Changes in Git | `agent-council review --staged --show-input` | Filtered patch, exclusions, and basic checks |
 | A coding assistant | `agent-council integrate codex --dry-run` | Project files that setup would change |
 
@@ -176,8 +196,12 @@ From a Git checkout, inspect changes before sharing them. Choose the scope you n
 ```sh
 agent-council review --show-input
 agent-council review --staged --json
+agent-council review --commit HEAD
+agent-council review --base origin/main --risk high src/
 agent-council review src/ tests/ --show-input
 ```
+
+Generated artifacts and common lockfiles are listed separately. Use `--include-generated` to inspect them. For large changes, `--file-by-file` previews each file independently. A single oversized file still needs a smaller patch. Review locations such as `src/profile.py:12 (new)` are mapped from cited diff lines. Verify the finding yourself.
 
 By default, Council compares tracked files with HEAD, including staged and unstaged changes. Stage new files to include them. Use `review --stdin` for a patch from another tool. For a plan, use `plan PLAN.md` or pipe text to `plan -`.
 
@@ -266,7 +290,8 @@ The strategist considers longer-term consequences, the critic challenges assumpt
 | No changes to review | Check `git status --short`. Stage new files or omit `--staged` to include unstaged tracked changes. |
 | Preview shows checks but no advice | Choose `--local`, `--live` or `--via` after inspecting the input. |
 | The client cannot start MCP | Run `agent-council-mcp --version` and ensure the client sees the same PATH. |
-| A live review fails | Run `agent-council doctor` for Council providers. For `--via`, check the selected CLI's installation and sign-in. |
+| No input after committing | Use `review --base main` for a branch or `review --commit HEAD` for one commit. |
+| A live review fails | Run `agent-council doctor` for Council providers. For `--via`, run `agent-council setup --check`. Sign-in may succeed even if the client cannot write temporary state. |
 
 ### Fix an incompatible Python version
 

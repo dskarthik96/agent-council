@@ -22,3 +22,5 @@ Evidence from the supplied input
   [L3] If a charge times out, retry it twice with a new request ID each time.
 
   [L5] Verify that checkout completion improves after one hour.
+
+Validation and rollback keywords found. Safety has not been assessed.

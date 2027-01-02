@@ -8,7 +8,7 @@ import shlex
 from threading import Event
 from urllib.parse import urlsplit
 
-from agent_council import demo, developer
+from agent_council import demo, developer, peer
 from agent_council.profiles import Plan, plan_run, stage_stats
 from agent_council.providers import Target, targets
 from agent_council.runtime import DEFAULT_CONFIG, build_leader, load_config, resolve_config
@@ -25,6 +25,10 @@ class Request:
     budget: int | None = None
     local_model: str = ""
     config: Path | None = None
+    revision: str = ""
+    risk: str | None = None
+    include_generated: bool = False
+    via: str = ""
 
     @property
     def command(self):
@@ -38,6 +42,14 @@ class Request:
             args += ["--config", str(self.config)]
         args += [self.command, "--dry-run", "--show-input", "--profile", self.profile,
                  "--mode", self.mode]
+        if self.via:
+            args += ["--via", self.via]
+        if self.source in ("base", "commit"):
+            args += ["--" + self.source, self.revision]
+        if self.risk:
+            args += ["--risk", self.risk]
+        if self.include_generated:
+            args.append("--include-generated")
         if self.source == "staged":
             args.append("--staged")
         if self.budget is not None:
@@ -55,7 +67,7 @@ class Snapshot:
     evidence: developer.Evidence
     cfg: dict
     root: Path
-    plan: Plan
+    plan: Plan | None
     destinations: tuple[tuple[str, Target], ...]
     endpoint: str
 
@@ -78,6 +90,10 @@ def prepare(req: Request) -> Snapshot:
         if req.source == "plan" and req.path in ("", "-"):
             raise ValueError("Enter a regular plan filename.")
         evidence = developer.collect(ReviewInput(req))
+        if req.via:
+            if req.local_model or req.risk or req.profile != "lean" or req.mode != "standard" or req.budget is not None:
+                raise ValueError("Single-client opinions do not support Council settings.")
+            return Snapshot(req, evidence, {}, Path.cwd(), None, (), req.via)
         cfg, root, _ = resolve_config(req.config)
     if req.local_model:
         cfg = developer.local_config({**cfg, "provider": "ollama", "model": req.local_model}, True)
@@ -85,7 +101,7 @@ def prepare(req: Request) -> Snapshot:
         raise ValueError("Auto-discovery can change recipients. Select local Ollama or pin providers in config.")
     question = developer.prompt_for(req.command, evidence)
     plan = plan_run(cfg["agents"], question, req.profile, req.mode, req.budget,
-                    content="\n".join(evidence.lines))
+                    content="\n".join(evidence.lines), risk=req.risk)
     leader, router, skills = targets(cfg)
     stages = [("Routing", router)] if plan.routing else []
     stages.extend((name, skills[name]) for name in plan.selected or skills)
@@ -114,6 +130,9 @@ class ReviewInput:
         self.command = req.command
         self.file = req.path
         self.staged = req.source == "staged"
+        self.base = req.revision if req.source == "base" else None
+        self.commit = req.revision if req.source == "commit" else None
+        self.include_generated = req.include_generated
         self.paths = [req.path] if req.path else []
 
 
@@ -148,6 +167,12 @@ def run_approved(snapshot, stopped, progress):
         target.require_key()
     if stopped.is_set():
         raise Cancelled()
+    if req.via:
+        if progress:
+            progress.update(req.via, "reviewing")
+        data = peer.review(req.via, snapshot.evidence, developer.prompt_for(req.command, snapshot.evidence))
+        data["stages"] = []
+        return data
     leader, _, _ = build_leader(snapshot.cfg, snapshot.root, review_only=True)
     developer.configure_review(leader)
     leader.plan, leader.ui = snapshot.plan, progress

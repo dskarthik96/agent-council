@@ -30,9 +30,13 @@ class Plan:
         }
 
 
+RISK = {"low": "lean", "medium": "balanced", "high": "deep", "auto": "adaptive"}
+
+
 def adaptive_profile(text):
     """Classify the supplied content before any provider calls."""
-    if re.search(r"\b(production|migration|migrate|rollback|security|credentials?|"
+    if re.search(r"\b(production|migration|migrate|security|credentials?|authorization|permissions?|"
+                 r"tenant[ _-]?(?:id|isolation)|cross[ -]tenant|access control|"
                  r"payments?|irreversible|data loss|pii|breach|delete|drop table)\b", text, re.I):
         return "deep", "high-impact change or sensitive data"
     if len(text) > 4000:
@@ -42,7 +46,7 @@ def adaptive_profile(text):
     return "lean", "short input without a detected risk signal"
 
 
-def plan_run(agents, question, profile, mode, budget=None, *, content=None):
+def plan_run(agents, question, profile, mode, budget=None, *, content=None, risk=None):
     from agent_council.skills import REGISTRY
 
     if not agents or not question.strip():
@@ -51,8 +55,12 @@ def plan_run(agents, question, profile, mode, budget=None, *, content=None):
     if any(role not in REGISTRY for role in roles.values()):
         raise ValueError("Unknown specialist skill in config.")
     reason = ""
+    if risk:
+        profile = RISK[risk]
+        reason = f"Explicit risk: {risk}"
     if profile == "adaptive":
         profile, reason = adaptive_profile(question if content is None else content)
+        reason = "Automatic risk estimate: " + reason
     count, specialist, synthesis, snippets = PROFILES[profile]
     count = min(count, len(agents))
     selected = ()

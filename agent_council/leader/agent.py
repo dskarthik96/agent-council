@@ -123,8 +123,9 @@ class LeaderAgent:
 
     def decide_single(self, question: str) -> "CouncilResult":
         """Run one synthesis call as a same-model comparison baseline."""
-        ctx = self.shared_context.build(query=question, session_summary="")
-        final = self._judge(question, {}, ctx)
+        ctx = "" if self.review_instruction else self.shared_context.build(query=question, session_summary="")
+        self.timings = {}
+        final = self._timed("synthesis", self._judge, question, {}, ctx)
         return CouncilResult(question, [], {}, final, "single", None, {}, None, False)
 
     def _challenge(self, question, perspectives, ctx) -> SkillResponse:

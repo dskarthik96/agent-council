@@ -19,12 +19,15 @@ Continue the [payment retry walkthrough](../payment-retries.md) from the simulat
 
 ## Review a real change
 
-Start in your project folder. Use `agent-council --config /path/to/config.yaml tui` for a specific configuration. Choose **2** for staged changes, **3** for tracked changes against HEAD, or **4** for a plan file. Enter a plain path without shell quotes. Multiple files can be scoped to a directory. Use the standard CLI for multiple separate paths or stdin.
+Start in your project folder. Use `agent-council --config /path/to/config.yaml tui` for a specific configuration. Choose **2** for staged changes, **3** for tracked changes against HEAD, or **4** for a plan file. Choose **5** for committed changes from a merge base (Enter defaults to main), or **6** for one commit (Enter defaults to HEAD). Enter a plain path without shell quotes. Multiple files can be scoped to a directory. Use the standard CLI for multiple separate paths or stdin.
 
 | Key | Action |
 | --- | --- |
 | ↑ / ↓, Tab / Shift+Tab | Select a source or scroll by line and page |
 | Home / End, PgUp / PgDn | Navigate long reviews |
+| b / g | Browse changed files, press Enter and type a file number / toggle generated Git files |
+| a | Cycle Council, Codex and Claude Code. This resets local model and Council settings. External clients provide one opinion with their own account and limits |
+| k | Cycle low, medium, high and estimated automatic risk, then reset. Changing profile clears risk |
 | f / r | Change the file or Git path / refresh from disk |
 | p / d / t | Cycle profile / toggle debate / set generated token cap, blank resets it |
 | l | Enter an installed local Ollama model name. Leave blank to restore configured providers |
@@ -36,6 +39,8 @@ Start in your project folder. Use `agent-council --config /path/to/config.yaml t
 | ? / Esc / q | Help / back / quit outside a text field |
 
 Review [input exclusions and limits](../developer-reviews.md) before sharing code. Credential checks are best effort. A block applies even to removed lines. Narrow the path or redact the source and refresh. The UI does not bypass the scanner. No model requests happen during preview. Previewing a configured project loads its configuration and environment. Automatic model discovery is disabled to keep destinations predictable. If enabled in your configuration, select an explicit local model or use a configuration with discovery disabled.
+
+For an oversized patch press **b** and choose a file even if the combined preview failed. This browser lists the whole Git scope. Review and approve each file separately. For a combined budget use the [CLI file-by-file option](../developer-reviews.md). With an external client, Shift+S starts the client and cancellation may leave an already started request running.
 
 Check all potential recipients, including any router and compatible endpoint host. The model can pick a subset of reviewers. Output limits exclude input tokens and do not guarantee a price. Review instructions, role prompts and previous stage responses may accompany the displayed input. Project memory and knowledge are excluded. A changed input or configuration requires a fresh preview. Local mode targets loopback Ollama only and has no cloud fallback. Restart after changing environment variables.
 

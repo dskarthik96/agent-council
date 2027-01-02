@@ -8,7 +8,7 @@ from pathlib import Path
 
 from agent_council import __version__, benchmark, decision, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
-from agent_council.profiles import PROFILES, plan_run, stage_stats
+from agent_council.profiles import PROFILES, RISK, plan_run, stage_stats
 from agent_council.providers import KEYS, require_access, targets
 from agent_council import developer, integrations, peer
 from agent_council.setup_cli import initialize
@@ -68,7 +68,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"decision", "tui", "benchmark", "integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
+    commands = {"setup", "decision", "tui", "benchmark", "integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -85,6 +85,8 @@ def main(argv=None) -> int:
     subs.add_parser("tui", help="Open the guided review terminal (optional tui extra).")
     integrations.register(subs)
     benchmark.register(subs)
+    setup_parser = subs.add_parser("setup", help="Find a first review method without sending project content.")
+    setup_parser.add_argument("--check", action="store_true", help="Show diagnostics without prompting.")
     setup = subs.add_parser("init", help="Create a config without storing credentials.")
     setup.add_argument("--provider", choices=KEYS)
     setup.add_argument("--model")
@@ -121,8 +123,13 @@ def main(argv=None) -> int:
                 else:
                     sub.add_argument("paths", nargs="*", help="Limit the diff to these files or directories.")
                     source = sub.add_mutually_exclusive_group()
+                    source.add_argument("--base", metavar="REF", help="Committed changes from the merge base to HEAD.")
+                    source.add_argument("--commit", metavar="REV", help="Compare a commit with its first parent.")
+                    sub.add_argument("--include-generated", action="store_true", help="Include lockfiles and generated artifacts.")
+                    sub.add_argument("--file-by-file", action="store_true", help="Plan or run independent bounded Git reviews.")
                     source.add_argument("--staged", action="store_true")
                     source.add_argument("--stdin", action="store_true", help="Read a UTF-8 patch from stdin.")
+            sub.add_argument("--risk", choices=RISK, help="Override profile with a risk level or local estimate.")
             sub.add_argument("--profile", choices=(*PROFILES, "adaptive"), default={"run": "balanced", "brief": None}.get(command, "lean"))
             sub.add_argument("--max-tokens", type=int, help="Cap generated tokens across all review calls.")
             sub.add_argument("--dry-run", action="store_true", help="Preview output limits offline.")
@@ -185,6 +192,14 @@ def main(argv=None) -> int:
         if opts.command == "integrate":
             integrations.install(opts)
             return 0
+        if opts.command == "setup":
+            from agent_council.setup_cli import wizard
+            return wizard(opts)
+        if opts.command == "review" and opts.stdin and (opts.file_by_file or opts.include_generated):
+            raise ValueError("Generated-file and file-by-file options require a Git source.")
+        if opts.command == "review" and opts.file_by_file:
+            from agent_council.batches import execute
+            return execute(opts)
         if opts.command in ("review", "plan") and opts.via:
             peer.execute(opts)
             return 0
@@ -219,7 +234,7 @@ def main(argv=None) -> int:
             return 0 if configured else 1
         plan = evidence = None
         if opts.command in ("run", "review", "plan") or (
-                brief and (opts.profile or opts.dry_run or opts.stats or opts.max_tokens is not None)):
+                brief and (opts.profile or opts.risk or opts.dry_run or opts.stats or opts.max_tokens is not None)):
             content = None
             if brief:
                 question = review_prompt(brief)
@@ -234,9 +249,9 @@ def main(argv=None) -> int:
                     raise ValueError("Use --show-input with an offline preview.")
                 content = "\n".join(evidence.lines)
             plan = plan_run(cfg.get("agents", {}), question,
-                            opts.profile or "balanced", opts.mode, opts.max_tokens, content=content)
+                            opts.profile or "balanced", opts.mode, opts.max_tokens, content=content, risk=opts.risk)
             if plan.reason and not opts.dry_run and (not evidence or opts.live or opts.local) and not opts.stats:
-                print(f"Adaptive profile: {plan.profile} ({plan.reason})", file=sys.stderr)
+                print(f"Review profile: {plan.profile} ({plan.reason})", file=sys.stderr)
             if opts.dry_run or (evidence and not (opts.live or opts.local)):
                 if evidence:
                     print(developer.preview_review(cfg, plan, evidence, opts))
