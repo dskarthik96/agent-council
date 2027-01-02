@@ -18,36 +18,54 @@ Use Council when a missed assumption could change what you do next. For a small 
 
 ## Install
 
-Use Python 3.10 or newer. In an active virtual environment, install or upgrade from [PyPI](https://pypi.org/project/agent-council-cli/).
+You'll need **Python 3.10 or newer**. You can install from [PyPI](https://pypi.org/project/agent-council-cli/) without cloning this repository.
+
+### 1. Open a terminal and create a virtual environment
+
+Already have an active virtual environment? Continue to step 2.
+
+**macOS or Linux**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows PowerShell**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+### 2. Install and check the version
+
+Run both commands in the same terminal. Install **`agent-council-cli`** and run **`agent-council`**. The PyPI package named `agent-council` belongs to a different project.
 
 ```sh
 python -m pip install --upgrade agent-council-cli
 agent-council --version
 ```
 
-The **package** is `agent-council-cli`. The **command** is `agent-council`. The similarly named PyPI package `agent-council` is a different project.
+![Terminal showing pip installation followed by a successful version check reporting agent-council 2.5.0](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/install.png)
 
-Need a virtual environment? Run `python3 -m venv .venv` and `source .venv/bin/activate` on macOS or Linux. In Windows PowerShell, run `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`. Then run the install commands above.
+If you see `agent-council` followed by a version number, you're ready. Your version may be newer than the example. If the command is missing, reactivate the environment from step 1 in your current terminal.
 
 [Download the wheel or source archive](https://pypi.org/project/agent-council-cli/#files) · [Release notes](https://github.com/dskarthik96/agent-council-cli/releases) · [Build from source](#develop-from-source)
 
 ## Quick start
 
-Try a complete debate with **no account, API key, or Git checkout**.
+**Should a small team build or buy its first LLM evaluation tool?** Run this offline demo to see how a second reviewer changes the team's next step. It uses fixed, fictional responses and needs no account or API key.
 
 ```sh
-agent-council demo --mode debate --markdown
+agent-council demo --mode debate
 ```
 
-The demo uses fixed, fictional responses. Here is the substance of its output.
+![Offline debate about building or buying an evaluation tool. The strategist suggests a hosted trial, the critic flags vendor lock-in, and the team decides to test ten portable cases.](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/main/docs/images/demo.png)
 
-| | Demo result |
-| --- | --- |
-| Question | Should a small team build or buy its first LLM evaluation tool? |
-| Recommendation | Trial a hosted tool with ten portable evaluation cases. |
-| Challenge | Test whether evaluation cases can be exported intact. |
+The strategist suggests a hosted trial. The critic asks whether the team could switch vendors later. Together those suggestions give the team a concrete test **before buying**. Run ten cases, export them, and check that they still work outside the hosted tool.
 
-The challenge gives the team a concrete test to run before buying. Try the [full build-or-buy example](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/build-or-buy.md) or [a staged rollout](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/rollout-review.md).
+To save the example as a readable decision record, run `agent-council demo --mode debate --markdown > demo-review.md`. To try your own material, [preview a plan or Git patch](#review-a-plan-or-patch) or [compare options in a decision brief](#work-through-a-decision).
 
 ### Try the migration example
 
