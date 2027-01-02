@@ -1,5 +1,13 @@
 # Agent Council releases
 
+## 2.4.0 — 2027-01-02
+
+- Install Codex and Claude Code project skills with `integrate`. Optional MCP registration keeps live tools disabled by default.
+- Request one independent CLI opinion on a patch or plan with `--via codex` or `--via claude-code`.
+- Preview supplied patch and plan text through MCP and request a line-cited Council review when live tools are enabled.
+
+[Client setup](docs/integrations.md) · [MCP tools](docs/mcp.md) · [Changes since 2.3.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.3.0...v2.4.0)
+
 ## 2.3.0 — 2027-01-02
 
 - Create a provider configuration with `init`. Use Anthropic, OpenAI, compatible endpoints or Ollama for all stages, including session compression.
@@ -28,7 +36,7 @@
 
 Existing configurations and scripts keep balanced defaults. Profile flags apply only to `run`. Output limits do not cap input tokens or charges.
 
-[Install or upgrade](README.md#install) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.1.0...v2.2.0)
+[Install or upgrade](README.md#quick-start) · [Profile guide](docs/profiles.md) · [Workbench](docs/workbench.md) · [Compare with 2.1.0](https://github.com/dskarthik96/agent-council-cli/compare/v2.1.0...v2.2.0)
 
 ## 2.1.0
 

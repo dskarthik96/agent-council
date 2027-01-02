@@ -10,7 +10,7 @@ from agent_council import __version__, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
 from agent_council.profiles import PROFILES, plan_run, stage_stats
 from agent_council.providers import KEYS, require_access, targets
-from agent_council import developer
+from agent_council import developer, integrations, peer
 from agent_council.setup_cli import initialize
 from agent_council.runtime import build_leader, resolve_config
 
@@ -68,7 +68,7 @@ def run_interactive(leader, store, shared) -> None:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     aliases = {"--demo": "demo", "--interactive": "interactive", "--memory": "memory", "--kb": "kb"}
-    commands = {"init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
+    commands = {"integrate", "init", "review", "plan", "run", "demo", "brief", "doctor", "interactive", "memory", "kb", "workbench"}
     if args and args[0] in aliases:
         args[0] = aliases[args[0]]
     elif args and not args[0].startswith("-") and args[0] not in commands:
@@ -78,6 +78,7 @@ def main(argv=None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--config", type=Path)
     subs = parser.add_subparsers(dest="command")
+    integrations.register(subs)
     setup = subs.add_parser("init", help="Create a config without storing credentials.")
     setup.add_argument("--provider", choices=KEYS)
     setup.add_argument("--model")
@@ -97,6 +98,8 @@ def main(argv=None) -> int:
                 sub.add_argument("question", nargs="+")
             else:
                 run_type = sub.add_mutually_exclusive_group()
+                run_type.add_argument("--via", choices=integrations.CLIENTS,
+                                      help="Send the input to one installed CLI using its sign-in.")
                 run_type.add_argument("--live", action="store_true", help="Send reviewed input to configured models.")
                 run_type.add_argument("--local", action="store_true", help="Review using only local Ollama.")
                 sub.add_argument("--show-input", action="store_true", help="Include numbered input in preview.")
@@ -134,6 +137,12 @@ def main(argv=None) -> int:
         return 0
 
     try:
+        if opts.command == "integrate":
+            integrations.install(opts)
+            return 0
+        if opts.command in ("review", "plan") and opts.via:
+            peer.execute(opts)
+            return 0
         if opts.command == "init":
             initialize(opts)
             return 0
@@ -197,17 +206,10 @@ def main(argv=None) -> int:
             if brief is not None:
                 question = review_prompt(brief)
             if evidence:
-                leader.review_instruction = developer.INSTRUCTION
-                for skill in leader.skills.values():
-                    skill.extra_instructions += "\n" + developer.INSTRUCTION
+                developer.configure_review(leader)
             if opts.json or opts.markdown or brief is not None or evidence:
                 review = leader.decide(question, mode=opts.mode)
-                result = review.to_dict()
-                if evidence:
-                    result.pop("question")
-                    result["input"] = {"source": evidence.source, "lines": len(evidence.lines),
-                                       "excluded": evidence.excluded, "checks": evidence.checks}
-                    result["references"] = evidence.references(review.decision.text)
+                result = developer.review_result(review, evidence) if evidence else review.to_dict()
                 if brief is not None:
                     result["brief"] = brief
                 if opts.json:
