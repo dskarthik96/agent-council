@@ -4,7 +4,7 @@ Use the same real decisions across profiles. Choose a mix of routine and high-im
 
 ## Preview the experiment
 
-Install with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. If you have your own [decision brief](workbench.md#work-through-a-decision), run `agent-council benchmark run brief.json --max-tokens 1200` in its directory. For the four sample briefs below, run from the [candidate checkout](https://github.com/dskarthik96/agent-council-cli/tree/v2.7.0rc1).
+Install with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"`. If you have your own [decision brief](workbench.md#work-through-a-decision), run `agent-council benchmark run brief.json --max-tokens 1200` in its directory. For the four sample briefs below, run from the [candidate checkout](https://github.com/dskarthik96/agent-council-cli/tree/v2.7.0rc2).
 
 ```sh
 agent-council benchmark run examples/*.json --max-tokens 1200
@@ -39,7 +39,7 @@ Check failures and rated counts before comparing mean scores out of eight. Parti
 
 The adaptive row reuses the chosen fixed answer and its measurements for each brief. It adds no calls. Compare it with the cheapest fixed profile that meets your quality needs. Look for specific missed risks before accepting any savings. Repeat with held-out briefs before drawing conclusions.
 
-## Compare one reviewer with Council on code changes (v2.7.0rc1)
+## Compare one reviewer with Council on code changes (v2.7.0rc2)
 
 Run `agent-council benchmark patches` offline first. Inspect the two built-in patches and the maximum budget. No repository files are used. Both cases implement the same free-shipping rule. A changes the outcome for exactly ten items, B is an equivalent rewrite. The known answers are withheld from the model prompts.
 
@@ -61,7 +61,7 @@ This is a reproducible smoke test with one defect and one control. It cannot est
 
 This heuristic can miss risks or overreact to keywords. It does not learn from ratings. Override it with an explicit fixed profile when needed. No quality or savings advantage has been established.
 
-## Paired comparisons in 2.7.0rc1
+## Paired comparisons in 2.7.0rc2
 
 After completing the blinded brief scorecard, run `agent-council benchmark score DIRECTORY --compare`. Under `adaptive_vs_fixed`, each comparison reuses the chosen profile on the same brief. Wins and losses refer to quality. Deltas subtract the fixed profile from adaptive, so negative seconds indicate less time. Partial or failed pairs count as excluded. Missing prices produce null cost. Review failure counts alongside quality. For patch trials use ordinary `benchmark score DIRECTORY`. See the [pilot protocol](v2.7-candidate.md) for timing real developer sessions.
 

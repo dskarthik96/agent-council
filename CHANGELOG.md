@@ -1,5 +1,10 @@
 # Agent Council releases
 
+## 2.7.0rc2 — Release candidate
+
+- Publish the shorter README on PyPI with a single pinned install command, the fictional payment retry demo and a Markdown handoff.
+- Make installation and architecture links work outside GitHub. CLI behavior is unchanged from rc1.
+
 ## 2.7.0rc1 — Release candidate
 
 Includes the unreleased v2.6 changes. [Validation checklist](docs/v2.7-candidate.md)

@@ -14,24 +14,24 @@ You're adding two retries when a payment gateway times out. What if the gateway 
 
 The [six-line checkout plan](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/payment-retries.md) tracks how many customers finish checkout. That number could improve even as duplicate charges go up.
 
-![Fictional terminal demo recommending a rollout hold and a sandbox test for duplicate charges](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/v2.7.0rc1/docs/images/demo.png)
+![Fictional terminal demo recommending a rollout hold and a sandbox test for duplicate charges](https://raw.githubusercontent.com/dskarthik96/agent-council-cli/v2.7.0rc2/docs/images/demo.png)
 
 This is a **fictional, scripted demo**. It makes no model calls and never contacts a payment gateway.
 
 ## Install and try
 
-Use Python 3.10 or newer in a virtual environment. This guide covers the [2.7.0rc1 prerelease](https://pypi.org/project/agent-council-cli/2.7.0rc1/).
+Use Python 3.10 or newer in a virtual environment. This guide covers the [2.7.0rc2 prerelease](https://pypi.org/project/agent-council-cli/2.7.0rc2/).
 
 ```sh
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council --version
 agent-council demo
 ```
 
-You should see `agent-council 2.7.0rc1` and the payment review above.
+You should see `agent-council 2.7.0rc2` and the payment review above.
 If you see a build-versus-buy example, you're running the older demo from v2.5.0.
 
-[Set up Python on macOS, Linux or Windows and troubleshoot installation](docs/installation.md)
+[Set up Python on macOS, Linux or Windows and troubleshoot installation](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/installation.md)
 
 ## Review your own project
 
@@ -100,5 +100,5 @@ For your own review, save a Council run with `--json` and pass that file to `age
 - [Providers](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md) · [Token budgets](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md) — Choose models and limit output.
 - [Benchmarks](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/benchmark.md) — Compare quality, latency and cost.
 - [Decision Workbench](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md) — Record a decision and revisit it when evidence changes.
-- [Architecture](docs/developer-reviews.md#architecture) — Follow a patch through the review process.
+- [Architecture](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md#architecture) — Follow a patch through the review process.
 - [Contribute](https://github.com/dskarthik96/agent-council-cli/blob/main/CONTRIBUTING.md) · [Report an issue](https://github.com/dskarthik96/agent-council-cli/issues/new) · [Changelog](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [MIT license](https://github.com/dskarthik96/agent-council-cli/blob/main/LICENSE)

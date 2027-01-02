@@ -2,7 +2,7 @@
 
 Choose the direction first. Install a skill when you work inside a coding client. Use `--via` when you work at the terminal and want a second opinion from a signed-in CLI. MCP is optional.
 
-## Diagnose the first review in v2.7.0rc1
+## Diagnose the first review in v2.7.0rc2
 
 Run `agent-council setup` to choose a single client, a local Council or provider configuration. `setup --check` skips prompts. It checks installed clients using their login status commands, lists local Ollama availability and checks for API key presence without printing credentials. Client status checks can access client state. No project text is submitted for review. A new provider configuration uses the same no-overwrite behavior as `init`.
 
@@ -10,10 +10,10 @@ The recommended preview includes `--dry-run`. For a single real review, use the 
 
 ## Install or upgrade
 
-Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.7.0rc1.
+Use Python 3.10 or newer. Install the [PyPI package](https://pypi.org/project/agent-council-cli/) in the environment your client uses and check for version 2.7.0rc2.
 
 ```sh
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council --version
 agent-council integrate codex --dry-run
 ```
@@ -42,7 +42,7 @@ Reopen the project. The client must have access to the installed `agent-council`
 Install the MCP extra and choose an integration.
 
 ```sh
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council integrate codex --mcp
 codex mcp get agent-council
 ```
@@ -82,9 +82,9 @@ The first command contacts neither client. The next two send filtered, numbered 
 
 JSON output identifies `kind` as `single_cli_review` and names the client. Check `references.matched` and `references.unknown`. The line match verifies that an excerpt exists. It cannot validate the reviewer's conclusion. The client controls generation, so Council debate, non-lean profiles, `--max-tokens` and `--stats` are rejected on this path.
 
-## Cursor and Gemini CLI in 2.7.0rc1
+## Cursor and Gemini CLI in 2.7.0rc2
 
-Install from PyPI with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"`. In your target project, preview the client you use, then repeat without `--dry-run` to install.
+Install from PyPI with `python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"`. In your target project, preview the client you use, then repeat without `--dry-run` to install.
 
 ```sh
 agent-council integrate cursor --mcp --dry-run

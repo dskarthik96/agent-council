@@ -4,10 +4,10 @@ For Codex and Claude Code, start with [project setup](integrations.md). The patc
 
 Agent Council can run as a local **stdio MCP server**. Your client launches the server as a subprocess. No HTTP server or hosted account is required.
 
-Install the MCP extra from PyPI in a [virtual environment](installation.md). For the patch and plan tools, check that the server reports version 2.7.0rc1. Restart your client after upgrading.
+Install the MCP extra from PyPI in a [virtual environment](installation.md). For the patch and plan tools, check that the server reports version 2.7.0rc2. Restart your client after upgrading.
 
 ```sh
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council-mcp --version
 ```
 

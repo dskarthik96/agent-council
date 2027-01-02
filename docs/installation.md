@@ -1,6 +1,6 @@
 # Install Agent Council CLI
 
-Use Python 3.10 or newer. The payment demo and branch reviews in this guide require the 2.7.0rc1 prerelease.
+Use Python 3.10 or newer. The payment demo and branch reviews in this guide require the 2.7.0rc2 prerelease.
 
 ## 1. Check Python before creating a virtual environment
 
@@ -27,12 +27,12 @@ py -3 -m venv .venv
 ## 2. Install and verify
 
 ```sh
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council --version
 agent-council demo
 ```
 
-Expect `agent-council 2.7.0rc1`. If you see the build-versus-buy demo, check which environment is active.
+Expect `agent-council 2.7.0rc2`. If you see the build-versus-buy demo, check which environment is active.
 
 ## Troubleshooting
 
@@ -70,7 +70,7 @@ python3.14 --version
 python3.14 -m venv .venv-agent-council
 source .venv-agent-council/bin/activate
 python --version
-python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc1"
+python -m pip install "agent-council-cli[mcp,tui]==2.7.0rc2"
 agent-council --version
 agent-council demo --mode debate
 ```

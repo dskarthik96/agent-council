@@ -32,7 +32,7 @@ With no arguments, `init` looks for installed models on the local Ollama server.
 | ollama | None | Local server on port 11434 |
 | compatible | COUNCIL_API_KEY | Chat Completions at the explicit base URL |
 
-In 2.7.0rc1, use `agent-council init --provider gemini --model MODEL_ID` or `agent-council init --provider openrouter --model MODEL_ID`. Substitute a model ID supported by your account. These hosted services use fixed URLs. OpenRouter may forward requests to downstream providers. Gemini CLI sign-in does not supply a Gemini API key.
+In 2.7.0rc2, use `agent-council init --provider gemini --model MODEL_ID` or `agent-council init --provider openrouter --model MODEL_ID`. Substitute a model ID supported by your account. These hosted services use fixed URLs. OpenRouter may forward requests to downstream providers. Gemini CLI sign-in does not supply a Gemini API key.
 
 Use an endpoint-specific key for compatible providers. HTTPS is required except on loopback. Model support and accepted parameters vary by service. For a fully local configuration, use the Ollama init command. The older `local_models.enabled` option on its own still permits cloud synthesis.
 
