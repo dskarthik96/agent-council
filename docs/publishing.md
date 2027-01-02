@@ -1,4 +1,4 @@
-# Publish a stable release
+# Publish a stable release or release candidate
 
 ## One-time setup
 
@@ -17,7 +17,7 @@ The GitHub environment accepts only tags matching `v*`. The upload job obtains s
 ## Release checklist
 
 1. Update `agent_council/__init__.py` and the changelog. Merge through a checked pull request.
-2. Publish a stable GitHub Release with a matching tag such as `v2.4.0` on a commit reachable from main. A tag push alone does not trigger publication.
+2. Publish a GitHub Release with a matching tag such as `v2.7.0` for stable or `v2.7.0rc1` for a candidate on a commit reachable from main. Mark only candidates as prereleases. The workflow rejects mismatches. A tag push alone does not trigger publication.
 3. Check [Publish to PyPI](https://github.com/dskarthik96/agent-council-cli/actions/workflows/publish.yml). The build job checks the release, package filenames, metadata, CLI and tests. Only the upload job receives OIDC permissions.
 4. Verify both files on [PyPI](https://pypi.org/project/agent-council-cli/) and install the exact version in a clean environment.
 

@@ -28,6 +28,9 @@ def register(subs):
     patches.add_argument("--max-tokens", type=int, help="Generated token cap per method per case.")
     score = actions.add_parser("score", help="Join completed human ratings to the private results.")
     score.add_argument("directory", type=Path)
+    score.add_argument("--compare", action="store_true", help="Add paired adaptive comparisons for brief trials.")
+    pilot = actions.add_parser("pilot", help="Check a consented CLI and TUI pilot CSV offline.")
+    pilot.add_argument("csv", type=Path)
 
 
 def trial(cfg, root, plan, question, mode, *, patch_review=False):
@@ -108,11 +111,13 @@ def run(opts):
     return report
 
 
-def score(directory):
+def score(directory, *, compare=False):
     report = json.loads((directory / "results.json").read_text(encoding="utf-8"))
     cases = report["cases"]
     cards = json.loads((directory / "scorecard.json").read_text(encoding="utf-8"))
     if report.get("kind") == "patch-trial":
+        if compare:
+            raise ValueError("--compare requires brief trials. Patch trials already include a single baseline.")
         from agent_council import patch_trial
         return patch_trial.score(cases, cards)
     ratings = {}
@@ -143,18 +148,24 @@ def score(directory):
             "failed": sum(r["status"] == "failed" for r in rows),
             "partial": sum(r["status"] == "partial" for r in rows),
         }
+    if compare:
+        from agent_council.evaluation import compare as paired_comparison
+        summary["adaptive_vs_fixed"] = paired_comparison(groups, ratings)
     return summary
 
 
 def execute(opts):
-    if opts.action == "patches":
+    if opts.action == "pilot":
+        from agent_council.evaluation import pilot
+        data = pilot(opts.csv)
+    elif opts.action == "patches":
         from agent_council import patch_trial
         data = patch_trial.run(opts)
     elif opts.action == "score":
-        data = score(opts.directory)
+        data = score(opts.directory, compare=opts.compare)
     else:
         data = run(opts)
     print(json.dumps(data, indent=2, ensure_ascii=False))
-    if opts.action != "score" and opts.live:
+    if opts.action in ("run", "patches") and opts.live:
         return int(any(r["status"] != "ok" for c in data["cases"] for r in c["runs"]))
     return 0

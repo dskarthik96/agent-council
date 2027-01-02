@@ -257,7 +257,7 @@ def preview_review(cfg, plan, evidence, opts):
         data["input"] = evidence.numbered()
     data["next"] = "Run agent-council setup --check for a first review command, or use --local or --live."
     if opts.json:
-        return json.dumps(data)
+        return compact_json(data) if getattr(opts, "compact", False) else json.dumps(data)
     reviewers = ", ".join(plan.selected) or f"up to {plan.reviewers} selected at runtime"
     lines = ["## Offline preview" if opts.markdown else "Offline preview",
              f"{evidence.source} · {data['lines']} lines · {evidence.excluded} sections excluded",
@@ -274,3 +274,36 @@ def preview_review(cfg, plan, evidence, opts):
         lines.append(data["input"])
     lines.append(data["next"])
     return "\n".join(lines)
+
+
+def compact_json(data):
+    """A small CI-facing record. Model conclusions can still contain source text."""
+    def reduce(item):
+        keys = ("offline", "providers", "safety_assessed", "source", "profile", "reason", "client",
+                "max_calls", "max_output_tokens", "checks", "generated", "excluded", "lines",
+                "locations", "failures", "routing_fallback", "usage", "skipped", "sensitive_excluded")
+        row = {key: item[key] for key in keys if key in item}
+        row.setdefault("offline", False)
+        if isinstance(item.get("input"), dict):
+            row["input"] = item["input"]
+        if "decision" in item:
+            card = item.get("decision_card")
+            row["recommendation"] = card["decision"] if card else item["decision"]["text"]
+            row["unmatched"] = item.get("references", {}).get("unknown", [])
+        if "files" in item:
+            files = []
+            for entry in item["files"]:
+                if isinstance(entry, str):
+                    files.append(entry)
+                    continue
+                detail = {k: entry[k] for k in ("path", "input", "error") if k in entry}
+                if "plan" in entry:
+                    detail["plan"] = {k: entry["plan"][k] for k in
+                                      ("profile", "max_calls", "max_output_tokens", "reason") if k in entry["plan"]}
+                if "result" in entry:
+                    detail["result"] = reduce(entry["result"])
+                files.append(detail)
+            row["files"] = files
+        return row
+
+    return json.dumps({"schema": "council.compact.v1", **reduce(data)}, separators=(",", ":"))

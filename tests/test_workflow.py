@@ -99,7 +99,9 @@ class Workflow(unittest.TestCase):
             self.assertEqual(len(result["files"]), 2)
             self.assertLessEqual(result["max_output_tokens"], 900)
             self.assertEqual(result["max_calls"], 6)
-            live = json.loads(self.cli(*args, "--live"))
+            live = json.loads(self.cli(*args, "--live", "--compact"))
+            self.assertEqual(live["schema"], "council.compact.v1")
+            self.assertIn("recommendation", live["files"][0]["result"])
             self.assertEqual(ask.call_count, 6)
             self.assertTrue(all("result" in r for r in live["files"]))
             ask.reset_mock()
@@ -164,6 +166,13 @@ class Workflow(unittest.TestCase):
         self.assertEqual(scores["lean"]["false_positives"], 1)
         self.assertEqual(scores["deep"]["partial"], 2)
         self.assertIsNone(scores["single"]["estimated_usd"])
+        self.assertIsNone(scores["single"]["median_seconds_to_finding"])
+        for card in cards:
+            if card["case"] == "A":
+                card.update(found=1, reading_seconds_to_finding=7)
+        path.write_text(json.dumps(cards))
+        timed = json.loads(self.cli("benchmark", "score", "trial"))
+        self.assertGreaterEqual(timed["single"]["median_seconds_to_finding"], 7)
 
     def test_redacted_client_diagnostics(self):
         with patch("shutil.which", return_value="codex"):

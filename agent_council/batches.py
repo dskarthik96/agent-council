@@ -95,7 +95,7 @@ def execute(opts):
                     pending["error"] = "Not run after a previous failure."
                 break
     if opts.json:
-        print(json.dumps(summary, ensure_ascii=False))
+        print(developer.compact_json(summary) if opts.compact else json.dumps(summary, ensure_ascii=False))
     else:
         print(("Offline preview · " if not live else "") + heading)
         for item in skipped:

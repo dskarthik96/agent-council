@@ -1,6 +1,12 @@
 # Agent Council releases
 
-## 2.6.0 — Unreleased
+## 2.7.0rc1 — Release candidate
+
+Includes the unreleased v2.6 changes. [Validation checklist](docs/v2.7-candidate.md)
+
+- Configure Gemini and OpenRouter with dedicated keys and fixed endpoints. Install project skills and optional MCP settings for Cursor and Gemini CLI.
+- Preview changes with compact JSON and a read-only GitHub Actions example.
+- Compare adaptive routing with each fixed profile on complete pairs. Check anonymous pilot records offline. Human and live evaluation remains pending.
 
 - Guide first reviews with `setup`, separate sign-in from runtime errors and allow explicit CLI clients in the TUI.
 - Review committed branches and commits, exclude generated files, split large reviews by file and resolve citations to source coordinates.

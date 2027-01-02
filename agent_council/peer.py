@@ -136,6 +136,6 @@ def execute(opts):
     else:
         data = review(opts.via, evidence, question)
     if opts.json:
-        print(json.dumps(data, ensure_ascii=False))
+        print(developer.compact_json(data) if opts.compact else json.dumps(data, ensure_ascii=False))
     else:
         print(developer.render(data, opts.markdown))

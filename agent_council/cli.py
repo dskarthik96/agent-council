@@ -112,6 +112,8 @@ def main(argv=None) -> int:
             elif command == "run":
                 sub.add_argument("question", nargs="+")
             else:
+                sub.add_argument("--compact", action="store_true",
+                                 help="Emit one reduced JSON record without raw evidence or specialist transcripts.")
                 run_type = sub.add_mutually_exclusive_group()
                 run_type.add_argument("--via", choices=integrations.CLIENTS,
                                       help="Send the input to one installed CLI using its sign-in.")
@@ -147,6 +149,10 @@ def main(argv=None) -> int:
     add.add_argument("file", type=Path)
     opts = parser.parse_args(args)
 
+    if getattr(opts, "compact", False):
+        if opts.markdown or opts.show_input or opts.view:
+            parser.error("--compact cannot include --show-input, --markdown or --view.")
+        opts.json = True
     if opts.command != "decision" and getattr(opts, "view", None):
         if opts.json or getattr(opts, "via", None):
             parser.error("--view is for Council text or Markdown. JSON includes the entire decision_card.")
@@ -281,7 +287,10 @@ def main(argv=None) -> int:
                 if brief is not None:
                     result["brief"] = brief
                 if opts.json:
-                    print(json.dumps(result, ensure_ascii=False))
+                    if evidence and opts.compact:
+                        print(developer.compact_json(result))
+                    else:
+                        print(json.dumps(result, ensure_ascii=False))
                 elif evidence:
                     print(developer.render(result, opts.markdown, opts.view or "full"))
                 else:

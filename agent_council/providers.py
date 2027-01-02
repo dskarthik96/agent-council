@@ -8,7 +8,14 @@ from urllib.parse import urlsplit
 from agent_council.skills.base import SkillResponse
 
 KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
-        "compatible": "COUNCIL_API_KEY", "ollama": None}
+        "compatible": "COUNCIL_API_KEY", "ollama": None,
+        "gemini": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+
+# Keep hosted credentials bound to the respective service, even in mixed configs.
+ENDPOINTS = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
 
 
 @dataclass(frozen=True)
@@ -22,6 +29,10 @@ class Target:
             raise ValueError("Configure a supported provider and a nonempty model.")
         if self.provider == "ollama" and "cloud" in self.model.lower():
             raise ValueError("Choose a locally installed Ollama model without a cloud tag.")
+        if self.provider in ENDPOINTS:
+            if self.url and self.url != ENDPOINTS[self.provider]:
+                raise ValueError("Named providers have fixed endpoints. Use compatible for custom URLs.")
+            object.__setattr__(self, "url", ENDPOINTS[self.provider])
         if self.provider == "compatible":
             parsed = urlsplit(self.url)
             if (not parsed.hostname or parsed.username or parsed.password or parsed.query
