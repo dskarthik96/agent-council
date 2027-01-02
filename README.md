@@ -54,7 +54,28 @@ Set `ANTHROPIC_API_KEY` in your environment for live reviews. Use `agent-council
 agent-council run --mode debate "Should we build an evaluation tool or pilot a hosted one? We have two engineers and four weeks, and the cases need to be portable."
 ```
 
-Use standard mode for an initial review and debate mode for an additional challenge pass. The router selects up to three specialists and their reviews run independently in parallel. Debate adds one challenge call if at least two specialists respond. A one-shot review uses at most five model calls in standard mode and six in debate mode. Use `agent-council interactive` for follow-up questions that need prior session context.
+Use standard mode for an initial review and debate mode for an additional challenge pass. With the default balanced profile, the router selects up to three specialists and their reviews run independently in parallel. Debate adds one challenge call if at least two specialists respond. A one-shot review uses at most five model calls in standard mode and six in debate mode. Use `agent-council interactive` for follow-up questions that need prior session context.
+
+## Control output tokens
+
+Choose a profile for a one-shot `run`. Preview the plan offline without a key or a running model.
+
+```sh
+agent-council run --profile lean --dry-run "Should we migrate this quarter?"
+agent-council run --profile lean --mode debate --max-tokens 900 --stats --json "Should we migrate this quarter?"
+```
+
+| Profile | Routing | Reviewers | Output per reviewer | Synthesis | Standard maximum | Debate maximum |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| lean | Rules | 2 | 300 | 500 | 1,100 | 1,300 |
+| balanced (default) | Model | 3 | 1,024 | 1,500 | 4,700 | 5,200 |
+| deep | Model | 4 | 1,500 | 2,000 | 8,128 | 8,628 |
+
+These ceilings assume enough configured reviewers. Model routing reserves 128 tokens. Lean pairs a critic with a strategist, executor for deployment questions, or researcher for evidence questions, falling back to configured roles. Lean, balanced and deep include up to one, three and five matching knowledge excerpts respectively. Project context is preserved.
+
+`--max-tokens` lowers the combined **generated output** ceiling. The planner reserves synthesis and optional debate before parallel calls. Each reviewer and challenge needs at least 64 tokens and synthesis needs 128. Unused allocations stay unused. Small limits may truncate answers. Input, cache usage and charges are separate. Use `--dry-run --json` for machine-readable limits. Model-selected names are unknown until execution.
+
+`--stats` writes one JSON report to stderr, keeping the decision on stdout. Each stage includes elapsed seconds and available model usage. Parallel times overlap. Missing prices or unavailable usage produce a null estimate. See [pricing configuration](docs/configuration.md#optional-cost-estimates). Profiles apply only to `run`. Other commands and MCP retain their existing behavior.
 
 ## Work through a decision
 

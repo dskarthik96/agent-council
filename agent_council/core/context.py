@@ -17,7 +17,7 @@ class SharedContext:
         self.project_context = project_context
         self.kb_path.mkdir(parents=True, exist_ok=True)
 
-    def build(self, query: str = "", session_summary: str = "") -> str:
+    def build(self, query: str = "", session_summary: str = "", max_snippets: int = 3) -> str:
         """
         Assemble the shared context string.
         Called once per query; result is injected into every agent's system prompt.
@@ -27,7 +27,7 @@ class SharedContext:
         if self.project_context:
             parts.append(f"## Project Context\n{self.project_context}")
 
-        kb = self._search_kb(query) if query else ""
+        kb = self._search_kb(query, max_snippets) if query else ""
         if kb:
             parts.append(f"## Relevant Knowledge\n{kb}")
 

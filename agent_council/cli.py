@@ -9,12 +9,13 @@ from pathlib import Path
 
 from agent_council import __version__, workbench
 from agent_council.brief import load_brief, render_markdown, review_prompt
+from agent_council.profiles import PROFILES, plan_run, stage_stats
 from agent_council.runtime import build_leader, resolve_config
 
 
 # ── single question ──────────────────────────────────────────────────────────
 
-def run_once(question: str, leader, *, mode="standard") -> None:
+def run_once(question: str, leader, *, mode="standard"):
     from agent_council.ui.terminal import CouncilUI
 
     try:
@@ -25,6 +26,7 @@ def run_once(question: str, leader, *, mode="standard") -> None:
         leader.ui = None
 
     ui.print_result(result)
+    return result
 
 
 # ── interactive ──────────────────────────────────────────────────────────────
@@ -82,6 +84,10 @@ def main(argv=None) -> int:
         sub.add_argument("--mode", choices=("standard", "debate"), default="standard")
         if command == "run":
             sub.add_argument("question", nargs="+")
+            sub.add_argument("--profile", choices=PROFILES, default="balanced")
+            sub.add_argument("--max-tokens", type=int, help="Cap generated tokens across all review calls.")
+            sub.add_argument("--dry-run", action="store_true", help="Preview output limits offline.")
+            sub.add_argument("--stats", action="store_true", help="Write per-stage usage and timing to stderr.")
         elif command == "brief":
             sub.add_argument("file", type=Path)
             sub.add_argument("--preview", action="store_true", help="Validate and show the brief without calling a model.")
@@ -132,15 +138,31 @@ def main(argv=None) -> int:
             print(f"Anthropic key: {'set' if credentials else 'missing'}")
             print("Doctor checks local configuration. Try a live run to verify provider access.")
             return 0 if configured and credentials and valid_leader else 1
+        plan = None
+        if opts.command == "run":
+            plan = plan_run(cfg.get("agents", {}), " ".join(opts.question),
+                            opts.profile, opts.mode, opts.max_tokens)
+            if opts.dry_run:
+                preview = plan.preview()
+                if opts.json:
+                    print(json.dumps(preview))
+                else:
+                    for key, value in preview.items():
+                        if key == "selected":
+                            value = ", ".join(value) or "chosen at runtime"
+                        print(f"- {key}: {value}")
+                return 0
         needs_live = opts.command in (None, "run", "brief", "interactive")
         if needs_live and not os.getenv("ANTHROPIC_API_KEY"):
             raise ValueError("Set ANTHROPIC_API_KEY for live runs. Try agent-council demo without credentials.")
 
         leader, store, shared = build_leader(cfg, root)
         if opts.command in ("run", "brief"):
+            leader.plan = plan
             question = review_prompt(brief) if brief is not None else " ".join(opts.question)
             if opts.json or opts.markdown or brief is not None:
-                result = leader.decide(question, mode=opts.mode).to_dict()
+                review = leader.decide(question, mode=opts.mode)
+                result = review.to_dict()
                 if brief is not None:
                     result["brief"] = brief
                 if opts.json:
@@ -148,7 +170,10 @@ def main(argv=None) -> int:
                 else:
                     print(render_markdown(result, brief=brief), end="")
             else:
-                run_once(question, leader, mode=opts.mode)
+                review = run_once(question, leader, mode=opts.mode)
+            if plan and opts.stats:
+                rows = stage_stats(review, leader.timings, cfg.get("pricing_usd_per_million") or {})
+                print(json.dumps({"profile": plan.profile, "stages": rows}), file=sys.stderr)
         elif opts.command == "memory":
             print(store.all_keys() if opts.action == "list" else
                   json.dumps(store.load(opts.key), indent=2))
