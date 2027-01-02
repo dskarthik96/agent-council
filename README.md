@@ -1,140 +1,201 @@
 # Agent Council CLI
 
 [![PyPI version](https://img.shields.io/pypi/v/agent-council-cli.svg)](https://pypi.org/project/agent-council-cli/)
+[![CI](https://github.com/dskarthik96/agent-council-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/dskarthik96/agent-council-cli/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/dskarthik96/agent-council-cli/blob/main/LICENSE)
 
-**Get a second opinion before you merge.** Give Council a Git diff or implementation plan. Ask Codex or Claude Code to review it, or compare independent specialist opinions. See which lines support a finding and what to test next.
+**Get a second opinion on a decision, a plan, or a code change.** Agent Council is a Python command-line tool that asks specialists to review the same question independently. It brings their recommendations and objections together so you can decide what to try and what evidence would change your mind.
 
-[Quick start](#quick-start) · [Codex and Claude Code](#codex-and-claude-code) · [Multi-agent reviews](#multi-agent-reviews) · [Architecture](#architecture) · [Changelog](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md)
+[Install](#install) · [Quick start](#quick-start) · [Choose a workflow](#choose-a-workflow) · [Codex and Claude Code](#codex-and-claude-code) · [Architecture](#architecture) · [Contribute](#contribute)
 
-## Quick start
+## Install
 
-Use Python 3.10 or newer in a virtual environment. The package is `agent-council-cli` and the command is `agent-council`.
+Use Python 3.10 or newer. In an active virtual environment, install or upgrade from [PyPI](https://pypi.org/project/agent-council-cli/).
 
 ```sh
 python -m pip install --upgrade agent-council-cli
 agent-council --version
-printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --show-input
 ```
 
-The preview flags a missing rollback keyword. It shows the input, proposed reviewers and token budget without calling a model. To see a complete example with fictional responses, run `agent-council demo --mode debate --markdown`.
+The **package** is `agent-council-cli`. The **command** is `agent-council`. The similarly named PyPI package `agent-council` is a different project.
 
-**New in [2.4.0](https://github.com/dskarthik96/agent-council-cli/releases/tag/v2.4.0)** — Install a project skill for Codex or Claude Code, request a single CLI review with `--via`, or pass patch and plan text through MCP. Existing Council configurations still work. Try the following preview without signing in or installing a coding client.
+Need a virtual environment? Run `python3 -m venv .venv` and `source .venv/bin/activate` on macOS or Linux. In Windows PowerShell, run `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`. Then run the install commands above.
+
+[Download the wheel or source archive](https://pypi.org/project/agent-council-cli/#files) · [Release notes](https://github.com/dskarthik96/agent-council-cli/releases) · [Build from source](#develop-from-source)
+
+## Quick start
+
+Try a complete debate with **no account, API key, or Git checkout**.
 
 ```sh
-printf 'Deploy on Friday. Verify error rates.\n' | agent-council plan - --via codex --dry-run --show-input
+agent-council demo --mode debate --markdown
 ```
 
-## Choose a review
+The demo uses fixed, fictional responses. Here is the substance of its output.
 
-| I want to… | Command | What runs |
+| | Demo result |
+| --- | --- |
+| Question | Should a small team build or buy its first LLM evaluation tool? |
+| Recommendation | Trial a hosted tool with ten portable evaluation cases. |
+| Challenge | Test whether evaluation cases can be exported intact. |
+
+The challenge gives the team a concrete test to run before buying. Try the [full build-or-buy example](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/build-or-buy.md) or [a staged rollout](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/rollout-review.md).
+
+## Choose a workflow
+
+| What you have | Start here | What you get without a model call |
 | --- | --- | --- |
-| Inspect the patch first | `agent-council review --show-input` | Offline checks |
-| Get a second opinion on staged work | `agent-council review --staged --via codex` | One Codex CLI review |
-| Challenge a plan | `agent-council plan PLAN.md --via claude-code` | One Claude Code review |
-| Keep model calls on my computer | `agent-council review --local` | Council with local Ollama |
-| Compare perspectives and challenge assumptions | `agent-council plan PLAN.md --live --mode debate` | Council with configured providers |
+| A question | `agent-council run --dry-run "Should we pilot with one team or three?"` | Proposed routing and token limits |
+| Two or more options | `agent-council workbench frame brief.json` | A validated brief and a follow-up if information is missing |
+| A written plan | `agent-council plan PLAN.md --show-input` | Numbered text and checks for validation and rollback terms |
+| Changes in Git | `agent-council review --staged --show-input` | Filtered patch, exclusions, and basic checks |
+| A coding assistant | `agent-council integrate codex --dry-run` | Project files that setup would change |
 
-`review` includes staged and unstaged tracked changes against HEAD. Stage new files to include them. Narrow the diff with `agent-council review src/ tests/` or pipe a patch to `agent-council review --stdin`. Plans accept a file or `-` for stdin.
+**Previews do not produce model advice.** Plain `plan` and `review` stay offline. Plain `run` and `brief` call configured models. Check a command with `--help` before running it on private material.
 
-**Check what you share.** Plain `review` and `plan` stay offline. Adding `--via` or `--live` can send input to an external service and incur charges. Preview the same scope with `--dry-run --show-input` first. Credential checks and file exclusions are best effort. [Input limits and privacy](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md)
+## Work through a decision
+
+Suppose your team is changing its support process. You want to reduce response times without leaving customers waiting during the transition. Save this as `brief.json` in any working directory.
+
+```json
+{
+  "decision": "How should we introduce the new support queue?",
+  "options": ["Pilot with one team", "Switch all teams on Monday"],
+  "constraints": ["No extra staff", "Keep the old queue available for a week"],
+  "success_criteria": ["Answer 90% of tickets within four hours"]
+}
+```
+
+Run these commands offline to check the brief, record your own choice, and save the condition that would make you reconsider. Use a new output filename if you already have a decision record.
+
+```sh
+agent-council workbench frame brief.json
+agent-council workbench record brief.json --choice "Pilot with one team" --reason "Keep the other teams on the existing queue during the trial." --trigger "Fewer than 90% of tickets get a reply within four hours." --output decision.json
+agent-council workbench show decision.json --markdown
+```
+
+For model feedback, [configure a provider](#multi-agent-reviews) and run `agent-council brief brief.json --mode debate --markdown`. Later, put the pilot results in `results.md` and inspect what would be sent with `agent-council workbench revisit decision.json --evidence results.md --preview`.
+
+The experimental [Decision Workbench](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md) also compares single-model, standard, and debate reviews of the same brief.
+
+## Review a plan or patch
+
+From a Git checkout, inspect changes before sharing them. Choose the scope you need.
+
+```sh
+agent-council review --show-input
+agent-council review --staged --json
+agent-council review src/ tests/ --show-input
+```
+
+By default, Council compares tracked files with HEAD, including staged and unstaged changes. Stage new files to include them. Use `review --stdin` for a patch from another tool. For a plan, use `plan PLAN.md` or pipe text to `plan -`.
+
+When you want feedback, choose **one** of these paths.
+
+| Command | Who reviews it |
+| --- | --- |
+| `agent-council review --staged --local` | Council using an installed Ollama model |
+| `agent-council plan PLAN.md --live --mode debate` | Council using configured providers |
+| `agent-council review --staged --via codex` | One signed-in Codex CLI |
+| `agent-council plan PLAN.md --via claude-code` | One signed-in Claude Code CLI |
+
+Add `--dry-run --show-input` to preview the same selection first. Inputs are limited to 48,000 bytes and 2,000 filtered lines. Credential checks and file exclusions are best effort. External clients and providers may receive your input and charge for usage.
+
+**Reading the result.** A citation like `[L12]` means line 12 of the numbered input, including patch headers. In `--json` output, look at `references.matched` for excerpts, `references.unknown` for missing lines, and `failures` for incomplete stages. A matching line confirms the excerpt exists. Check whether it supports the conclusion before acting. [Review limits and CI examples](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/developer-reviews.md)
+
+## Multi-agent reviews
+
+Choose one setup command. `init` creates a configuration and refuses to overwrite an existing one. The default location is `~/.agent-council/config.yaml`.
+
+| Provider | Setup | What you need |
+| --- | --- | --- |
+| Local Ollama | `agent-council init --provider ollama --model llama3.2` | Ollama running with that model installed |
+| Anthropic | `agent-council init --provider anthropic` | `ANTHROPIC_API_KEY` |
+| OpenAI | `agent-council init --provider openai --model gpt-4o-mini` | `OPENAI_API_KEY` |
+| Compatible endpoint | [Configure a model and base URL](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md#choose-a-provider) | `COUNCIL_API_KEY` |
+
+Supply credentials through your environment. Keep keys and private decision records out of Git. `agent-council doctor` checks configuration and credential presence. It does not test model availability.
+
+Try a budget preview, then remove `--dry-run` for a live review.
+
+```sh
+agent-council run --dry-run --profile lean --mode debate --max-tokens 900 "How should we pilot the new support queue with one team?"
+```
+
+| Profile | Maximum reviewers | Standard output limit | Debate output limit |
+| --- | ---: | ---: | ---: |
+| Lean | 2 | 1,100 tokens | 1,300 tokens |
+| Balanced | 3 | 4,700 tokens | 5,200 tokens |
+| Deep | 4 | 8,128 tokens | 8,628 tokens |
+
+`review` and `plan` default to lean. `run` defaults to balanced. The limits cover generated output across Council calls. Input tokens and charges are separate. Add `--stats` to a live Council command for stage usage on stderr, leaving stdout available for JSON or Markdown. [Token budgets](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md) · [Privacy and pricing](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md)
 
 ## Codex and Claude Code
 
-### Use Council inside your client
-
-Run the matching command from the project root. It installs a project skill without changing your global settings.
+**Inside your coding client**, install a project skill from the project root, reopen the project, and invoke the skill. Add `--dry-run` to inspect changes before installation.
 
 | Client | Install | Ask in the client |
 | --- | --- | --- |
 | Codex | `agent-council integrate codex` | `$council review staged changes` |
-| Claude Code | `agent-council integrate claude-code` | `/council review PLAN.md` |
+| Claude Code | `agent-council integrate claude-code` | `/council preview the plan in PLAN.md` |
 
-Reopen the project and make sure the client can find `agent-council` on its PATH. Add `--dry-run` to preview file changes. To register the optional MCP server too, install the extra and include `--mcp`.
+**From your terminal**, `--via` uses the installed client's sign-in for one opinion. No project skill or Council provider setup is needed. Council token limits do not apply. Codex skips its user configuration and Claude Code uses safe mode. Check [client limitations](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/integrations.md#one-opinion-from-the-terminal) if you rely on custom endpoints.
+
+**For MCP tools**, install the optional extra, then register the server with your chosen client.
 
 ```sh
 python -m pip install --upgrade "agent-council-cli[mcp]"
 agent-council integrate codex --mcp
 ```
 
-The server offers an offline demo, brief framing and text previews by default. Provider-backed tools require explicit setup. [Client setup, verification and removal](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/integrations.md) · [MCP reference](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/mcp.md)
-
-### Ask an installed client from the terminal
-
-```sh
-agent-council review --staged --via codex --dry-run --show-input
-agent-council review --staged --via codex --json
-agent-council plan PLAN.md --via claude-code
-```
-
-This path uses the installed CLI and its authentication. It needs neither Council provider setup nor an installed skill. Each command with `--via` requests **one opinion** unless you add `--dry-run`. Client settings and billing differ from Council profiles. Codex skips its user configuration and Claude Code uses safe mode. Check the [client limitations](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/integrations.md#one-opinion-from-the-terminal) before using a custom endpoint.
-
-## Multi-agent reviews
-
-Run `agent-council init` once to create a configuration, or choose a [provider explicitly](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/configuration.md). Council supports Anthropic, OpenAI, compatible endpoints and Ollama. Existing config files are preserved.
-
-```sh
-agent-council init
-agent-council doctor
-agent-council review --staged --live --mode debate --max-tokens 900 --stats --json
-```
-
-For example, on a deployment plan, the executor might suggest a phased rollout while the critic points out that rollback depends on an untested restore. A useful next step would be to restore a backup in staging and measure recovery time before expanding the rollout.
-
-For patches and plans, `references.matched` maps final-answer citations such as `[L12]` to lines in the numbered input. `references.unknown` lists nonexistent line numbers. Verify the reasoning yourself, even when the line exists. Check `failures` for missing reviewers.
-
-### Control output tokens
-
-| Profile | Reviewers | Standard ceiling | Debate ceiling |
-| --- | ---: | ---: | ---: |
-| Lean | Up to 2 | 1,100 | 1,300 |
-| Balanced | Up to 3 | 4,700 | 5,200 |
-| Deep | Up to 4 | 8,128 | 8,628 |
-
-`review` and `plan` default to lean. `run` defaults to balanced and calls providers unless you pass `--dry-run`. The ceilings cover generated output across the Council. Input tokens and charges are separate. Use `--stats` for per-stage usage on stderr. [Budget examples](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/profiles.md)
+Substitute `claude-code` for Claude Code. Ask the client to call `council_demo` to verify the connection. The server starts with offline tools. Provider-backed tools require explicit live setup. [Client setup and removal](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/integrations.md) · [MCP reference](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/mcp.md)
 
 ## Architecture
 
 ```text
-  Git patch or plan text
-           |
-    Filter and number lines
-           |
-           +-- Preview ------> Local checks and proposed budget
-           |
-           +-- Via CLI ------> Codex or Claude Code ----+
-           |                                           |
-           +-- Council -----> Select specialists       |
-                                     |                 |
-                             Independent reviews       |
-                                     |                 |
-                             Optional challenge        |
-                                     |                 |
-                             Leader synthesis ---------+
-                                                       |
-                                             Match cited lines
-                                                       |
-                                             Text, Markdown or JSON
+Question or brief ────────────────────────────────┐
+                                                  ▼
+Patch or plan → Filter and number lines ──┬──→ Council
+                                         │       ├─ Select specialists
+                                         │       ├─ Review independently
+                                         │       ├─ Challenge in debate mode
+                                         │       └─ Synthesize a recommendation
+                                         ├──→ One CLI opinion via --via
+                                         └──→ Offline checks and budget preview
 ```
 
-The strategist considers longer-term consequences, the critic challenges assumptions, the researcher identifies evidence gaps and the executor proposes practical tests. Selected specialists work in parallel. Debate adds one challenge when at least two reviewers respond. MCP clients can submit text directly for a preview or an enabled Council review.
+The strategist considers longer-term consequences, the critic challenges assumptions, the researcher identifies missing evidence, and the executor proposes practical tests. Selected specialists work in parallel. Debate adds a challenge when at least two reviewers respond. For patches and plans, Council checks final-answer citations against the numbered input.
 
-## Compare and revisit decisions
+## Troubleshooting
 
-For a question without a patch, try `agent-council run --dry-run "Should we build or buy?"`. Remove `--dry-run` for live advice. For a longer decision, use the [Decision Workbench](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/workbench.md) to compare options, record a choice and revisit it with new evidence.
+| Symptom | What to check |
+| --- | --- |
+| Command not found | Activate the environment used for installation. Run `python -m pip show agent-council-cli` to confirm its location. |
+| No changes to review | Check `git status --short`. Stage new files or omit `--staged` to include unstaged tracked changes. |
+| Preview shows checks but no advice | Choose `--local`, `--live` or `--via` after inspecting the input. |
+| The client cannot start MCP | Run `agent-council-mcp --version` and ensure the client sees the same PATH. |
+| A live review fails | Run `agent-council doctor` for Council providers. For `--via`, check the selected CLI's installation and sign-in. |
 
-From a source checkout, try `agent-council workbench frame examples/build-or-buy.json` offline. See the [build versus buy](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/build-or-buy.md) and [rollout](https://github.com/dskarthik96/agent-council-cli/blob/main/examples/replies/rollout-review.md) examples.
+## Contribute
 
-## Develop from source
+Found a confusing instruction, an incorrect finding, or a missing test? [Open an issue](https://github.com/dskarthik96/agent-council-cli/issues/new) with the CLI version, a minimal sanitized input, and what you expected versus what happened. A reproducible example is useful even if you cannot submit a fix.
+
+| Where to start | A useful first contribution |
+| --- | --- |
+| [Examples](https://github.com/dskarthik96/agent-council-cli/tree/main/examples) | Write a fictional decision brief with a measurable outcome and a reason to reconsider. |
+| [Review checks](https://github.com/dskarthik96/agent-council-cli/blob/main/tests/test_developer.py) | Add a small patch that reproduces a false positive or an overlooked file. |
+| [Client setup](https://github.com/dskarthik96/agent-council-cli/blob/main/tests/test_integrations.py) | Test an existing project configuration that setup should preserve. |
+
+### Develop from source
+
+Fork the [repository](https://github.com/dskarthik96/agent-council-cli/fork), clone your fork, and run these commands from its root in a fresh virtual environment.
 
 ```sh
-git clone https://github.com/dskarthik96/agent-council-cli.git
-cd agent-council-cli
-python -m venv .venv
-source .venv/bin/activate
+git switch -c improve-review-example
 python -m pip install -e ".[mcp]"
 python -m unittest discover -s tests -v
 ```
 
-In Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Report issues with a small example and private data removed.
+The tests use fixtures and temporary directories. No paid model account is required. Open a pull request against `main` with the problem, your change, and the checks you ran. See the [contributor guide](https://github.com/dskarthik96/agent-council-cli/blob/main/CONTRIBUTING.md) for the code map, focused tests, and review checklist.
 
-[Issues](https://github.com/dskarthik96/agent-council-cli/issues) · [Publishing](https://github.com/dskarthik96/agent-council-cli/blob/main/docs/publishing.md) · [MIT license](https://github.com/dskarthik96/agent-council-cli/blob/main/LICENSE)
+[Open issues](https://github.com/dskarthik96/agent-council-cli/issues) · [Changelog](https://github.com/dskarthik96/agent-council-cli/blob/main/CHANGELOG.md) · [MIT license](https://github.com/dskarthik96/agent-council-cli/blob/main/LICENSE)
